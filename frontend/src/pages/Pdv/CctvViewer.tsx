@@ -108,14 +108,14 @@ export const CctvViewer: React.FC = () => {
                       <td className="py-2.5 px-3.5 sticky left-0 z-10 bg-[#FFFFFF] group-hover:bg-[#EEF2F8] font-mono text-[#334155] font-bold shadow-md">
                         {pdv.numero || pdv.id}
                       </td>
-                      <td className="py-2.5 px-3.5 sticky left-14 z-10 bg-[#FFFFFF] group-hover:bg-[#EEF2F8] font-bold text-white shadow-md">
+                      <td className="py-2.5 px-3.5 sticky left-14 z-10 bg-[#FFFFFF] group-hover:bg-[#EEF2F8] font-bold text-[#141D3B] shadow-md">
                         {pdvName}
                       </td>
                       <td className="py-2.5 px-3.5 text-[#334155]">{pdv.ciudad || 'Bogotá'}</td>
                       <td className="py-2.5 px-3.5 text-[#141D3B] font-medium max-w-[220px] truncate" title={pdv.dvr}>
                         {hasDvr ? pdv.dvr : <span className="text-[#52607A] font-mono">Sin DVR</span>}
                       </td>
-                      <td className="py-2.5 px-3.5 text-center font-bold text-white">
+                      <td className="py-2.5 px-3.5 text-center font-bold text-[#141D3B]">
                         <span className="px-2 py-0.5 rounded bg-[#EEF2F8] border border-[#CBD5E1] font-mono text-[#141D3B]">
                           {pdv.camaras ? `${pdv.camaras} Canales` : '3 Canales'}
                         </span>
