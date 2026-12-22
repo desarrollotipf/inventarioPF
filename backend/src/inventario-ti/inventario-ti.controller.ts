@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard, SistemasAccessGuard } from '../auth/jwt-auth.guard';
 import { InventarioTiService, FilterEquiposDto } from './inventario-ti.service';
 
+@UseGuards(JwtAuthGuard, SistemasAccessGuard)
 @Controller('inventario-ti')
 export class InventarioTiController {
   constructor(private readonly tiService: InventarioTiService) {}

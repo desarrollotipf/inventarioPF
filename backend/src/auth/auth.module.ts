@@ -1,8 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { JwtAuthGuard, SistemasAccessGuard } from './jwt-auth.guard';
 
+@Global()
 @Module({
   imports: [
     JwtModule.register({
@@ -11,7 +13,7 @@ import { AuthController } from './auth.controller';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
-  exports: [AuthService],
+  providers: [AuthService, JwtAuthGuard, SistemasAccessGuard],
+  exports: [AuthService, JwtAuthGuard, SistemasAccessGuard, JwtModule],
 })
 export class AuthModule {}

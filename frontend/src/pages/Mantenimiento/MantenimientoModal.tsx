@@ -164,18 +164,18 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="glass-card w-full max-w-2xl max-h-[92vh] rounded-3xl border border-neutral-700 shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-[#FFFFFF] w-full max-w-2xl max-h-[92vh] rounded-3xl border border-[#CBD5E1] shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="p-5 border-b border-neutral-800 flex items-center justify-between bg-neutral-900">
+        <div className="p-5 border-b border-[#CBD5E1] flex items-center justify-between bg-[#FFFFFF]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-neutral-800 border border-neutral-700 text-white flex items-center justify-center font-bold">
-              <Wrench className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-2xl bg-[#EEF2F8] border border-[#CBD5E1] text-[#1D4ED8] flex items-center justify-center font-bold">
+              <Wrench className="w-5 h-5 text-[#1D4ED8]" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="text-lg font-black text-[#141D3B]">
                 {isEdit ? `Editar Mantenimiento #${mantenimiento?.id}` : 'Programar Nuevo Mantenimiento'}
               </h2>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-[#334155]">
                 {isEdit
                   ? 'Modifica los datos, estado o reprograma la fecha del mantenimiento'
                   : 'Agenda una orden de soporte técnico preventivo o correctivo'}
@@ -184,7 +184,7 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#EEF2F8] hover:bg-[#E2E8F0] border border-[#CBD5E1] text-[#334155] hover:text-[#141D3B] flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -192,8 +192,8 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
 
         {/* Error Alert */}
         {errorMsg && (
-          <div className="mx-6 mt-4 p-3 rounded-xl bg-neutral-900 border border-neutral-700 flex items-center gap-2 text-xs text-neutral-200">
-            <AlertCircle className="w-4 h-4 shrink-0 text-white" />
+          <div className="mx-6 mt-4 p-3 rounded-xl bg-[#EEF2F8] border border-[#EF4444] flex items-center gap-2 text-xs text-[#B91C1C]">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -203,7 +203,7 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
           {/* Tipo de Mantenimiento & Origen */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-bold text-neutral-300 block mb-1.5">
+              <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
                 Tipo de Mantenimiento
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -212,8 +212,8 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
                   onClick={() => setTipo('PREVENTIVO')}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     tipo === 'PREVENTIVO'
-                      ? 'bg-white text-black border-white shadow-md font-extrabold'
-                      : 'bg-neutral-950 text-neutral-400 border-neutral-800 hover:text-white'
+                      ? 'bg-[#DD1A2B] text-white border-[#1D4ED8] shadow-md font-extrabold'
+                      : 'bg-[#EEF2F8] text-[#334155] border-[#CBD5E1] hover:text-[#141D3B]'
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -224,8 +224,8 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
                   onClick={() => setTipo('CORRECTIVO')}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     tipo === 'CORRECTIVO'
-                      ? 'bg-white text-black border-white shadow-md font-extrabold'
-                      : 'bg-neutral-950 text-neutral-400 border-neutral-800 hover:text-white'
+                      ? 'bg-[#DD1A2B] text-white border-[#1D4ED8] shadow-md font-extrabold'
+                      : 'bg-[#EEF2F8] text-[#334155] border-[#CBD5E1] hover:text-[#141D3B]'
                   }`}
                 >
                   <Wrench className="w-3.5 h-3.5" />
@@ -235,7 +235,7 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-neutral-300 block mb-1.5">
+              <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
                 Ubicación / Módulo del Activo
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -247,8 +247,8 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
                   }}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     origen === 'SEDE'
-                      ? 'bg-white text-black border-white shadow-md font-extrabold'
-                      : 'bg-neutral-950 text-neutral-400 border-neutral-800 hover:text-white'
+                      ? 'bg-[#DD1A2B] text-white border-[#1D4ED8] shadow-md font-extrabold'
+                      : 'bg-[#EEF2F8] text-[#334155] border-[#CBD5E1] hover:text-[#141D3B]'
                   }`}
                 >
                   <Monitor className="w-3.5 h-3.5" />
@@ -262,8 +262,8 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
                   }}
                   className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     origen === 'PDV'
-                      ? 'bg-white text-black border-white shadow-md font-extrabold'
-                      : 'bg-neutral-950 text-neutral-400 border-neutral-800 hover:text-white'
+                      ? 'bg-[#DD1A2B] text-white border-[#1D4ED8] shadow-md font-extrabold'
+                      : 'bg-[#EEF2F8] text-[#334155] border-[#CBD5E1] hover:text-[#141D3B]'
                   }`}
                 >
                   <Store className="w-3.5 h-3.5" />
@@ -275,14 +275,14 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
 
           {/* Selector de Activo */}
           <div>
-            <label className="text-xs font-bold text-neutral-300 block mb-1.5">
-              Seleccionar {origen === 'SEDE' ? 'Estación / Activo de Cómputo' : 'Punto de Venta (Tienda)'} <span className="text-white">*</span>
+            <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
+              Seleccionar {origen === 'SEDE' ? 'Estación / Activo de Cómputo' : 'Punto de Venta (Tienda)'} <span className="text-[#1D4ED8]">*</span>
             </label>
             {origen === 'SEDE' ? (
               <select
                 value={registroId}
                 onChange={(e) => setRegistroId(e.target.value ? Number(e.target.value) : '')}
-                className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-3.5 py-2.5 text-xs text-[#141D3B] focus:outline-none transition-all"
               >
                 <option value="">-- Seleccionar Estación de Trabajo --</option>
                 {equiposSedes?.map((eq: any) => (
@@ -295,7 +295,7 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
               <select
                 value={registroId}
                 onChange={(e) => setRegistroId(e.target.value ? Number(e.target.value) : '')}
-                className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-3.5 py-2.5 text-xs text-[#141D3B] focus:outline-none transition-all"
               >
                 <option value="">-- Seleccionar Punto de Venta --</option>
                 {pdvs?.map((p: any) => (
@@ -310,20 +310,20 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
           {/* Fecha Programada & Técnico */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-bold text-neutral-300 block mb-1.5">
-                Fecha y Hora Programada <span className="text-white">*</span>
+              <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
+                Fecha y Hora Programada <span className="text-[#1D4ED8]">*</span>
               </label>
               <input
                 type="datetime-local"
                 required
                 value={fechaProgramada}
                 onChange={(e) => setFechaProgramada(e.target.value)}
-                className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-3.5 py-2 text-xs text-[#141D3B] focus:outline-none transition-all"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-neutral-300 block mb-1.5">
+              <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
                 Técnico Responsable
               </label>
               <input
@@ -331,7 +331,7 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
                 value={tecnico}
                 onChange={(e) => setTecnico(e.target.value)}
                 placeholder="Ej. Antonio Palmera, Soporte TI"
-                className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none"
+                className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-3.5 py-2.5 text-xs text-[#141D3B] placeholder-[#64748B] focus:outline-none transition-all"
               />
             </div>
           </div>
@@ -339,7 +339,7 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
           {/* Estado y Fecha de Realización */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-bold text-neutral-300 block mb-1.5">
+              <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
                 Estado del Mantenimiento
               </label>
               <select
@@ -351,7 +351,7 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
                     setFechaRealizado(new Date().toISOString().slice(0, 16));
                   }
                 }}
-                className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-3.5 py-2.5 text-xs text-[#141D3B] focus:outline-none transition-all"
               >
                 <option value="PROGRAMADO">PROGRAMADO</option>
                 <option value="EN_PROCESO">EN PROCESO</option>
@@ -361,22 +361,22 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-neutral-300 block mb-1.5">
+              <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
                 Fecha de Ejecución (si ya se realizó)
               </label>
               <input
                 type="datetime-local"
                 value={fechaRealizado}
                 onChange={(e) => setFechaRealizado(e.target.value)}
-                className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-3.5 py-2 text-xs text-[#141D3B] focus:outline-none transition-all"
               />
             </div>
           </div>
 
           {/* Descripción / Tareas */}
           <div>
-            <label className="text-xs font-bold text-neutral-300 block mb-1.5">
-              Protocolo, Tareas o Diagnóstico de Falla <span className="text-white">*</span>
+            <label className="text-xs font-bold text-[#141D3B] block mb-1.5">
+              Protocolo, Tareas o Diagnóstico de Falla <span className="text-[#1D4ED8]">*</span>
             </label>
             <textarea
               rows={4}
@@ -384,23 +384,23 @@ export const MantenimientoModal: React.FC<MantenimientoModalProps> = ({
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Ej. Mantenimiento preventivo general: soplado de equipo, limpieza de ventiladores, cambio de pasta térmica Arctic MX-4, revisión de disco y actualización de parches de seguridad."
-              className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none resize-none"
+              className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-3.5 py-2.5 text-xs text-[#141D3B] placeholder-[#64748B] focus:outline-none resize-none transition-all"
             />
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-4 border-t border-neutral-800 flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-[#CBD5E1] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-700 text-xs font-bold transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#EEF2F8] hover:bg-[#E2E8F0] text-[#334155] hover:text-[#141D3B] border border-[#CBD5E1] text-xs font-bold transition-colors cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saveMutation.isPending}
-              className="px-6 py-2.5 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-xs inline-flex items-center gap-2 transition-all cursor-pointer shadow-lg disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-[#DD1A2B] hover:bg-[#C41625] active:bg-[#A8121F] text-white font-extrabold text-xs inline-flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#6EA0FF]/20 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>

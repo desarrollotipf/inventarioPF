@@ -11,6 +11,7 @@ import {
   Tag,
   Loader2,
   Search,
+  Headset,
 } from 'lucide-react';
 
 export interface GlobalSearchResults {
@@ -20,6 +21,7 @@ export interface GlobalSearchResults {
   puntos_venta: any[];
   cctv: any[];
   mantenimientos: any[];
+  tickets?: any[];
 }
 
 interface GlobalSearchDropdownProps {
@@ -69,36 +71,36 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
   };
 
   return (
-    <div className="absolute top-full left-0 right-0 mt-2 bg-neutral-950 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden z-50 animate-in fade-in-0 zoom-in-95 duration-150 w-full min-w-[320px] sm:min-w-[420px] max-w-[600px]">
+    <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 bg-[#FFFFFF] border border-[#CBD5E1] rounded-2xl shadow-lg overflow-hidden z-50 w-[calc(100vw-1.5rem)] sm:min-w-[420px] max-w-[600px]">
       {/* Header with status */}
-      <div className="px-4 py-2.5 bg-neutral-900/90 border-b border-neutral-800/80 flex items-center justify-between text-xs text-neutral-400 font-medium">
+      <div className="px-4 py-2.5 bg-[#EEF2F8] border-b border-[#CBD5E1] flex items-center justify-between text-xs text-[#334155] font-medium">
         <span className="flex items-center gap-2">
           {isLoading ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1E2956]" aria-hidden="true" />
           ) : (
-            <Search className="w-3.5 h-3.5 text-neutral-400" />
+            <Search className="w-3.5 h-3.5 text-[#1E2956]" aria-hidden="true" />
           )}
           <span>
             {isLoading ? 'Buscando en todas las listas...' : `${total} resultado${total === 1 ? '' : 's'} en total`}
           </span>
         </span>
-        <span className="text-[10px] text-neutral-500 uppercase tracking-wider font-bold">
-          Sedes • PDVs • CCTV • Mantenimientos
+        <span className="text-[10px] text-[#52607A] uppercase tracking-wider font-bold hidden sm:inline">
+          Tickets • Sedes • PDVs • CCTV • Mantenimientos
         </span>
       </div>
 
       {/* Body Results Content */}
       <div className="max-h-[380px] overflow-y-auto p-2 space-y-3">
         {isLoading && !results && (
-          <div className="py-8 text-center text-xs text-neutral-500">
+          <div className="py-8 text-center text-xs text-[#52607A]">
             Consultando inventario unificado...
           </div>
         )}
 
         {!isLoading && total === 0 && (
-          <div className="py-8 text-center text-xs text-neutral-400 space-y-1">
-            <p className="font-semibold text-neutral-300">No se encontraron coincidencias</p>
-            <p className="text-[11px] text-neutral-500">
+          <div className="py-8 text-center text-xs text-[#334155] space-y-1">
+            <p className="font-semibold text-[#141D3B]">No se encontraron coincidencias</p>
+            <p className="text-[11px] text-[#52607A]">
               Prueba con placa, serial, nombre de sede, AnyDesk o modelo.
             </p>
           </div>
@@ -107,10 +109,10 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
         {/* 1. Sedes TI Matches */}
         {results?.sedes_ti && results.sedes_ti.length > 0 && (
           <div>
-            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 flex items-center justify-between">
+            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#334155] flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Laptop className="w-3.5 h-3.5 text-white" />
-                <span>Sedes TI ({results.sedes_ti.length})</span>
+                <Laptop className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span className="text-[#141D3B]">Sedes TI ({results.sedes_ti.length})</span>
               </span>
               <button
                 type="button"
@@ -118,7 +120,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                   navigate(`/inventario-ti?search=${encodeURIComponent(query)}`);
                   onClose();
                 }}
-                className="text-[10px] text-neutral-400 hover:text-white flex items-center gap-0.5 font-bold cursor-pointer"
+                className="text-[10px] text-[#1D4ED8] hover:text-[#1E3A8A] flex items-center gap-0.5 font-bold cursor-pointer"
               >
                 <span>Ver lista</span>
                 <ArrowRight className="w-2.5 h-2.5" />
@@ -129,25 +131,25 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                 <div
                   key={`sede-${eq.id}`}
                   onClick={() => handleSelectSedeEquipo(eq.id, eq.placa_sistemas)}
-                  className="p-2 rounded-xl bg-neutral-900/40 hover:bg-neutral-800/80 border border-transparent hover:border-neutral-700/60 cursor-pointer transition-all flex items-center justify-between gap-2"
+                  className="p-2 rounded-xl bg-[#EEF2F8]/50 hover:bg-[#EEF2F8] border border-[#CBD5E1]/50 hover:border-[#1D4ED8] cursor-pointer transition-all flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-white truncate">
+                      <span className="text-xs font-bold text-[#141D3B] truncate">
                         {eq.nombre_computo || eq.modelo_computo || 'Equipo TI'}
                       </span>
                       {eq.placa_sistemas && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300 font-mono font-bold">
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#FFFFFF] text-[#1E3A8A] border border-[#CBD5E1] font-mono font-bold">
                           Placa: {eq.placa_sistemas}
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-neutral-400 truncate">
+                    <p className="text-[11px] text-[#334155] truncate">
                       {eq.usuario_asignado ? `${eq.usuario_asignado} • ` : ''}
                       {eq.ubicacion_fisica || 'Sede TI'}
                     </p>
                   </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#52607A] shrink-0" />
                 </div>
               ))}
             </div>
@@ -157,10 +159,10 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
         {/* 2. Puntos de Venta Matches */}
         {results?.puntos_venta && results.puntos_venta.length > 0 && (
           <div>
-            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 flex items-center justify-between">
+            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#334155] flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Store className="w-3.5 h-3.5 text-white" />
-                <span>Puntos de Venta ({results.puntos_venta.length})</span>
+                <Store className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span className="text-[#141D3B]">Puntos de Venta ({results.puntos_venta.length})</span>
               </span>
               <button
                 type="button"
@@ -168,7 +170,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                   navigate(`/pdv?search=${encodeURIComponent(query)}`);
                   onClose();
                 }}
-                className="text-[10px] text-neutral-400 hover:text-white flex items-center gap-0.5 font-bold cursor-pointer"
+                className="text-[10px] text-[#1D4ED8] hover:text-[#1E3A8A] flex items-center gap-0.5 font-bold cursor-pointer"
               >
                 <span>Ver lista</span>
                 <ArrowRight className="w-2.5 h-2.5" />
@@ -179,25 +181,25 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                 <div
                   key={`pdv-${pdv.id}`}
                   onClick={() => handleSelectPdv(pdv.id)}
-                  className="p-2 rounded-xl bg-neutral-900/40 hover:bg-neutral-800/80 border border-transparent hover:border-neutral-700/60 cursor-pointer transition-all flex items-center justify-between gap-2"
+                  className="p-2 rounded-xl bg-[#EEF2F8]/50 hover:bg-[#EEF2F8] border border-[#CBD5E1]/50 hover:border-[#1D4ED8] cursor-pointer transition-all flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-white truncate">
+                      <span className="text-xs font-bold text-[#141D3B] truncate">
                         {pdv.pdv_nombre}
                       </span>
                       {pdv.anydesk && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300 font-mono font-bold">
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#FFFFFF] text-[#1E3A8A] border border-[#CBD5E1] font-mono font-bold">
                           AnyDesk: {pdv.anydesk}
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-neutral-400 truncate">
+                    <p className="text-[11px] text-[#334155] truncate">
                       {pdv.pc_modelo ? `${pdv.pc_modelo} • ` : ''}
                       {pdv.ciudad || 'Colombia'}
                     </p>
                   </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#52607A] shrink-0" />
                 </div>
               ))}
             </div>
@@ -207,10 +209,10 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
         {/* 3. CCTV Matches */}
         {results?.cctv && results.cctv.length > 0 && (
           <div>
-            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 flex items-center justify-between">
+            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#334155] flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Video className="w-3.5 h-3.5 text-white" />
-                <span>CCTV & Seguridad ({results.cctv.length})</span>
+                <Video className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span className="text-[#141D3B]">CCTV & Seguridad ({results.cctv.length})</span>
               </span>
               <button
                 type="button"
@@ -218,7 +220,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                   navigate(`/cctv`);
                   onClose();
                 }}
-                className="text-[10px] text-neutral-400 hover:text-white flex items-center gap-0.5 font-bold cursor-pointer"
+                className="text-[10px] text-[#1D4ED8] hover:text-[#1E3A8A] flex items-center gap-0.5 font-bold cursor-pointer"
               >
                 <span>Ver CCTV</span>
                 <ArrowRight className="w-2.5 h-2.5" />
@@ -229,17 +231,17 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                 <div
                   key={`cctv-${cam.id}`}
                   onClick={() => handleSelectCctv(cam.id)}
-                  className="p-2 rounded-xl bg-neutral-900/40 hover:bg-neutral-800/80 border border-transparent hover:border-neutral-700/60 cursor-pointer transition-all flex items-center justify-between gap-2"
+                  className="p-2 rounded-xl bg-[#EEF2F8]/50 hover:bg-[#EEF2F8] border border-[#CBD5E1]/50 hover:border-[#1D4ED8] cursor-pointer transition-all flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs font-bold text-white truncate block">
+                    <span className="text-xs font-bold text-[#141D3B] truncate block">
                       {cam.pdv_nombre}
                     </span>
-                    <p className="text-[11px] text-neutral-400 truncate">
+                    <p className="text-[11px] text-[#334155] truncate">
                       DVR: {cam.dvr} • Cámaras: {cam.camaras || 'N/A'}
                     </p>
                   </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#52607A] shrink-0" />
                 </div>
               ))}
             </div>
@@ -249,10 +251,10 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
         {/* 4. Mantenimientos Matches */}
         {results?.mantenimientos && results.mantenimientos.length > 0 && (
           <div>
-            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 flex items-center justify-between">
+            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#334155] flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Wrench className="w-3.5 h-3.5 text-white" />
-                <span>Mantenimientos ({results.mantenimientos.length})</span>
+                <Wrench className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span className="text-[#141D3B]">Mantenimientos ({results.mantenimientos.length})</span>
               </span>
               <button
                 type="button"
@@ -260,7 +262,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                   navigate(`/mantenimientos`);
                   onClose();
                 }}
-                className="text-[10px] text-neutral-400 hover:text-white flex items-center gap-0.5 font-bold cursor-pointer"
+                className="text-[10px] text-[#1D4ED8] hover:text-[#1E3A8A] flex items-center gap-0.5 font-bold cursor-pointer"
               >
                 <span>Ver lista</span>
                 <ArrowRight className="w-2.5 h-2.5" />
@@ -271,17 +273,64 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                 <div
                   key={`mant-${m.id}`}
                   onClick={handleSelectMantenimiento}
-                  className="p-2 rounded-xl bg-neutral-900/40 hover:bg-neutral-800/80 border border-transparent hover:border-neutral-700/60 cursor-pointer transition-all flex items-center justify-between gap-2"
+                  className="p-2 rounded-xl bg-[#EEF2F8]/50 hover:bg-[#EEF2F8] border border-[#CBD5E1]/50 hover:border-[#1D4ED8] cursor-pointer transition-all flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs font-bold text-white truncate block">
+                    <span className="text-xs font-bold text-[#141D3B] truncate block">
                       {m.equipo_nombre} • {m.tipo || 'Mantenimiento'}
                     </span>
-                    <p className="text-[11px] text-neutral-400 truncate">
+                    <p className="text-[11px] text-[#334155] truncate">
                       {m.descripcion || 'Sin descripción'} • Responsable: {m.tecnico_responsable || 'TI'}
                     </p>
                   </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#52607A] shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* 5. Tickets / Mesa de Ayuda */}
+        {results?.tickets && results.tickets.length > 0 && (
+          <div>
+            <div className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#334155] flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Headset className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span className="text-[#141D3B]">Mesa de Ayuda ({results.tickets.length})</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigate(`/mesa-ayuda`);
+                  onClose();
+                }}
+                className="text-[10px] text-[#1D4ED8] hover:text-[#1E3A8A] flex items-center gap-0.5 font-bold cursor-pointer"
+              >
+                <span>Ver tickets</span>
+                <ArrowRight className="w-2.5 h-2.5" />
+              </button>
+            </div>
+            <div className="space-y-1">
+              {results.tickets.slice(0, 4).map((t) => (
+                <div
+                  key={`tkt-${t.id}`}
+                  onClick={() => {
+                    navigate(`/mesa-ayuda/${t.id}`);
+                    onClose();
+                  }}
+                  className="p-2 rounded-xl bg-[#EEF2F8]/50 hover:bg-[#EEF2F8] border border-[#CBD5E1]/50 hover:border-[#1D4ED8] cursor-pointer transition-all flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono font-bold text-[#1D4ED8]">
+                        {t.codigo}
+                      </span>
+                      <span className="text-xs font-bold text-[#141D3B] truncate">{t.asunto}</span>
+                    </div>
+                    <p className="text-[11px] text-[#334155] truncate">
+                      {t.solicitante_nombre} • {t.estado}
+                    </p>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-[#52607A] shrink-0" />
                 </div>
               ))}
             </div>
@@ -291,17 +340,17 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
 
       {/* Footer view all */}
       {total > 0 && (
-        <div className="p-2.5 bg-neutral-900/95 border-t border-neutral-800 flex items-center justify-between">
-          <span className="text-xs text-neutral-400 font-medium">
-            Pulsa <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 border border-neutral-700 text-[10px] font-mono text-white">Enter</kbd> para vista unificada
+        <div className="p-2.5 bg-[#EEF2F8] border-t border-[#CBD5E1] flex items-center justify-between">
+          <span className="text-xs text-[#334155] font-medium">
+            Pulsa <kbd className="px-1.5 py-0.5 rounded bg-[#FFFFFF] border border-[#CBD5E1] text-[10px] font-mono text-[#141D3B]">Enter</kbd> para vista unificada
           </span>
           <button
             type="button"
             onClick={handleViewAll}
-            className="px-3 py-1.5 rounded-xl bg-white text-black font-bold text-xs hover:bg-neutral-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-3 py-1.5 rounded-xl bg-[#DD1A2B] text-white font-bold text-xs hover:bg-[#C41625] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <span>Ver todos los resultados</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       )}

@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard, SistemasAccessGuard } from '../auth/jwt-auth.guard';
 import { PdvService } from './pdv.service';
 
+@UseGuards(JwtAuthGuard, SistemasAccessGuard)
 @Controller('pdv')
 export class PdvController {
   constructor(private readonly pdvService: PdvService) {}

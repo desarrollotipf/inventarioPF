@@ -79,6 +79,7 @@ export class CatalogosService {
         puntos_venta: [],
         cctv: [],
         mantenimientos: [],
+        tickets: [],
       };
     }
 
@@ -173,7 +174,7 @@ export class CatalogosService {
           m.registro_id,
           COALESCE(s_inv.nombre_computo, p_inv.pdv_nombre, 'Activo TI') as equipo_nombre
         FROM mantenimientos m
-        LEFT JOIN inventario_sedes s_inv ON m.origen = 'SEDES' AND m.registro_id = s_inv.id
+        LEFT JOIN inventario_sedes s_inv ON m.origen IN ('SEDE', 'SEDES') AND m.registro_id = s_inv.id
         LEFT JOIN equipos_pdv p_inv ON m.origen = 'PDV' AND m.registro_id = p_inv.id
         WHERE 
           m.descripcion ILIKE $1 OR 
@@ -188,11 +189,39 @@ export class CatalogosService {
       mantenimientosRes = { rows: [] };
     }
 
+    // 5. Tickets / Mesa de Ayuda
+    let ticketsRes: any = { rows: [] };
+    try {
+      ticketsRes = await this.db.query(`
+        SELECT
+          t.id,
+          t.codigo,
+          t.asunto,
+          t.categoria,
+          t.prioridad,
+          t.estado,
+          t.solicitante_nombre,
+          s.nombre AS sede_nombre
+        FROM tickets_soporte t
+        LEFT JOIN sedes s ON t.sede_id = s.id
+        WHERE
+          t.codigo ILIKE $1 OR
+          t.asunto ILIKE $1 OR
+          t.solicitante_nombre ILIKE $1 OR
+          COALESCE(t.placa_o_anydesk, '') ILIKE $1
+        ORDER BY t.created_at DESC
+        LIMIT 8;
+      `, [term]);
+    } catch {
+      ticketsRes = { rows: [] };
+    }
+
     const total = 
       sedesTiRes.rows.length + 
       pdvRes.rows.length + 
       cctvRes.rows.length + 
-      mantenimientosRes.rows.length;
+      mantenimientosRes.rows.length +
+      ticketsRes.rows.length;
 
     return {
       query: q,
@@ -201,6 +230,7 @@ export class CatalogosService {
       puntos_venta: pdvRes.rows,
       cctv: cctvRes.rows,
       mantenimientos: mantenimientosRes.rows,
+      tickets: ticketsRes.rows,
     };
   }
 

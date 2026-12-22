@@ -1,8 +1,10 @@
-import { Controller, Get, Post, Query, Res, UseInterceptors, UploadedFile, Param, Body, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Query, Res, UseInterceptors, UploadedFile, Param, Body, BadRequestException, UseGuards } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
+import { JwtAuthGuard, SistemasAccessGuard } from '../auth/jwt-auth.guard';
 import { ImportExportService } from './import-export.service';
 
+@UseGuards(JwtAuthGuard, SistemasAccessGuard)
 @Controller('import-export')
 export class ImportExportController {
   constructor(private readonly importExportService: ImportExportService) {}
@@ -22,8 +24,15 @@ export class ImportExportController {
   }
 
   @Get('export/:tipo')
-  async exportByTipo(@Param('tipo') tipo: string, @Res() res: Response) {
-    const buffer = await this.importExportService.exportarEquipos(tipo);
+  async exportByTipo(
+    @Param('tipo') tipo: string,
+    @Query('sedeId') sedeId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.importExportService.exportarEquipos(
+      tipo,
+      sedeId ? parseInt(sedeId, 10) : undefined,
+    );
     const dateStr = new Date().toISOString().split('T')[0];
     res.setHeader(
       'Content-Disposition',

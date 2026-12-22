@@ -9,6 +9,29 @@ const cleanVal = (val: any): string | null => {
   return str;
 };
 
+// Normalizador de claves para que coincida exactamente sin importar tildes, mayúsculas, paréntesis o espacios
+const normalizeKey = (key: string): string => {
+  return key
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Quita tildes (á->a, ó->o, etc.)
+    .replace(/[^a-z0-9]/g, '')       // Quita paréntesis, guiones, puntos y espacios
+    .trim();
+};
+
+// Busca un valor en la fila de Excel comparando contra una lista de nombres de columna esperados
+const getRowVal = (row: any, candidates: string[]): string | null => {
+  const normCandidates = candidates.map(c => normalizeKey(c));
+  for (const rawKey of Object.keys(row)) {
+    const normKey = normalizeKey(rawKey);
+    if (normCandidates.includes(normKey)) {
+      const val = cleanVal(row[rawKey]);
+      if (val !== null) return val;
+    }
+  }
+  return null;
+};
+
 @Injectable()
 export class ImportExportService {
   private readonly logger = new Logger(ImportExportService.name);
@@ -126,27 +149,25 @@ export class ImportExportService {
   private async getEquiposPdvData(sedeId?: number) {
     let sql = `
       SELECT 
-        p.numero as "N°",
-        p.pdv_nombre as "Punto de Venta (PDV)",
-        COALESCE(s.ciudad, 'Bogotá') as "Ciudad",
-        p.pc_modelo as "Modelo PC",
-        p.pc_placa as "Placa PC",
-        p.procesador as "Procesador",
+        p.numero as "NUMERO",
+        p.pc_modelo as "PC",
+        p.monitor as "MONITOR",
+        p.procesador as "PROCESADOR",
         p.ram as "RAM",
-        p.disco as "Disco",
-        p.monitor as "Monitor",
-        p.teclado as "Teclado",
-        p.mouse as "Mouse",
-        p.impresora as "Impresora POS",
+        p.disco as "DISCO",
+        p.pc_placa as "PLACA",
+        p.teclado as "TECLADO",
+        p.mouse as "MOUSE",
+        p.impresora as "IMPRESORA",
         p.dvr as "DVR",
-        p.camaras as "Cámaras CCTV",
-        p.cajon_monedero as "Cajón Monedero",
-        p.modem as "Módem",
-        p.televisor as "Televisor",
-        p.bascula_peso as "Báscula",
+        p.camaras as "CAMARAS",
+        p.cajon_monedero as "CAJON MONEDERO",
+        p.modem as "MODEM",
+        p.televisor as "TELEVISOR",
+        p.bascula_peso as "BASCULA DE PESO",
         p.ups as "UPS",
-        p.anydesk as "AnyDesk ID",
-        p.estado as "Estado"
+        p.anydesk as "ANYDESK",
+        p.pdv_nombre as "PDV"
       FROM equipos_pdv p
       LEFT JOIN sedes s ON p.sede_id = s.id
       WHERE 1=1
@@ -165,40 +186,36 @@ export class ImportExportService {
   private async getInventarioSedesData(sedeId?: number) {
     let sql = `
       SELECT 
-        e.id as "ID",
-        e.nombre_computo as "Nombre Computo / Hostname",
-        e.tipo_equipo as "Tipo Equipo",
-        e.modelo_computo as "Modelo Computo",
-        e.placa_sistemas as "Placa Sistemas",
-        e.placa_inventario as "Placa Inventario",
-        e.serial_computo as "Serial",
+        e.id as "Id",
+        e.tipo_equipo as "Tipo de equipo",
+        e.impresora_placa as "IMPRESORA (PLACA)",
+        e.dvr as "DVR",
+        e.monitor_placa as "Placa (Monitor)",
+        e.monitor_marca as "Marca (Monitor)",
+        e.monitor_serial as "Serial (Monitor)",
+        e.modem as "MODEM",
+        e.nombre_computo as "NOMBRE DE COMPUTO",
+        e.modelo_computo as "MODELO (COMPUTO)",
+        e.placa_sistemas as "PLACA SISTEMAS (COMPUTO)",
+        e.placa_inventario as "PLACA INVENTARIO (COMPUTO)",
+        e.serial_computo as "SERIAL (COMPUTO)",
         e.procesador as "Procesador",
-        e.ram_tipo as "Tipo RAM",
-        e.ram_capacidad as "RAM Capacidad",
-        e.disco_tipo as "Tipo Disco",
-        e.disco_capacidad as "Disco Capacidad",
-        e.id_anydesk as "AnyDesk ID",
+        e.ram_tipo as "TIPO (RAM)",
+        e.ram_capacidad as "CAPACIDAD (RAM)",
+        e.disco_tipo as "Tipo de disco",
+        e.disco_capacidad as "CAPACIDAD (DISCO)",
+        e.id_anydesk as "ID ANYDESK",
         e.sistema_operativo as "Sistema Operativo",
         e.software_base as "Software Base",
         e.usuario_asignado as "Usuario Asignado",
-        e.proceso_oficina as "Proceso / Oficina",
-        e.ubicacion_fisica as "Ubicación Física",
+        e.proceso_oficina as "PROCESO O OFICINA",
+        e.ubicacion_fisica as "Ubicacion Fisica",
         COALESCE(s.ciudad, 'Bogotá') as "Ciudad",
-        e.estado_equipo as "Estado Equipo",
+        e.teclado_placa as "TECLADO (PLACA)",
+        e.mouse_placa as "MOUSE (PLACA)",
         e.accesorios as "Accesorios",
-        e.monitor_marca as "Marca Monitor",
-        e.monitor_placa as "Placa Monitor",
-        e.monitor_serial as "Serial Monitor",
-        e.teclado_placa as "Placa Teclado",
-        e.mouse_placa as "Placa Mouse",
-        e.impresora_placa as "Placa Impresora",
-        e.modem as "Módem",
-        e.televisor as "Televisor",
-        e.dvr as "DVR",
-        e.camaras as "Cámaras",
-        e.cajon_monedero as "Cajón Monedero",
-        e.bascula as "Báscula",
-        e.foto_url as "Foto URL"
+        e.estado_equipo as "Estado de Equipo (Computo)",
+        e.foto_url as "Foto de equipo (Computo)"
       FROM inventario_sedes e
       LEFT JOIN sedes s ON e.sede_id = s.id
       WHERE (
@@ -430,9 +447,9 @@ export class ImportExportService {
       const row = rows[i];
       const filaNum = i + 2;
 
-      const pdvNom = cleanVal(row['PDV'] || row['Punto de Venta'] || row['Punto de Venta (PDV)'] || row['pdv_nombre']);
-      const pcModelo = cleanVal(row['PC'] || row['Modelo PC'] || row['pc_modelo'] || row['Computador']);
-      const pcPlaca = cleanVal(row['PLACA'] || row['Placa PC'] || row['pc_placa'] || row['Placa']);
+      const pdvNom = getRowVal(row, ['PDV', 'Punto de Venta', 'Punto de Venta (PDV)', 'pdv_nombre', 'Tienda', 'Lugar', 'Punto']);
+      const pcModelo = getRowVal(row, ['PC', 'Modelo PC', 'pc_modelo', 'Computador', 'Equipo', 'Modelo']);
+      const pcPlaca = getRowVal(row, ['PLACA', 'Placa PC', 'pc_placa', 'Placa', 'Placa Inventario']);
 
       if (!pdvNom && !pcModelo && !pcPlaca) {
         continue; // Fila vacía en Excel
@@ -442,7 +459,8 @@ export class ImportExportService {
 
       try {
         const sedeId = await this.resolverSedeId(pdvNom, 'PDV', sedesMap);
-        const numero = row['NUMERO'] || row['N°'] || row['numero'] ? parseInt(row['NUMERO'] || row['N°'] || row['numero'], 10) : null;
+        const rawNum = getRowVal(row, ['NUMERO', 'N°', 'numero', 'No', '#', 'Item']);
+        const numero = rawNum ? parseInt(rawNum, 10) : null;
 
         // Búsqueda instantánea en mapas en memoria
         let existingId: number | null = null;
@@ -452,22 +470,22 @@ export class ImportExportService {
           existingId = pdvByPlacaMap.get(pcPlaca.toLowerCase())!;
         }
 
-        const procesador = cleanVal(row['PROCESADOR'] || row['Procesador'] || row['procesador']);
-        const ram = cleanVal(row['RAM'] || row['ram']);
-        const disco = cleanVal(row['DISCO'] || row['Disco'] || row['disco']);
-        const monitor = cleanVal(row['MONITOR'] || row['Monitor'] || row['monitor']);
-        const teclado = cleanVal(row['TECLADO'] || row['Teclado'] || row['teclado']);
-        const mouse = cleanVal(row['MOUSE'] || row['Mouse'] || row['mouse']);
-        const impresora = cleanVal(row['IMPRESORA'] || row['Impresora POS'] || row['Impresora'] || row['impresora']);
-        const dvr = cleanVal(row['DVR'] || row['dvr']);
-        const camaras = cleanVal(row['CAMARAS'] || row['Cámaras CCTV'] || row['Cámaras'] || row['camaras']);
-        const cajon = cleanVal(row['CAJON MONEDERO'] || row['Cajón Monedero'] || row['cajon_monedero']);
-        const modem = cleanVal(row['MODEM'] || row['Módem'] || row['modem']);
-        const televisor = cleanVal(row['TELEVISOR'] || row['Televisor'] || row['televisor']);
-        const bascula = cleanVal(row['BASCULA DE PESO'] || row['Báscula'] || row['bascula_peso'] || row['BASCULA']);
-        const ups = cleanVal(row['UPS'] || row['ups']);
-        const anydesk = cleanVal(row['ANYDESK'] || row['AnyDesk ID'] || row['anydesk']);
-        const estado = cleanVal(row['ESTADO'] || row['Estado'] || row['estado']) || 'OPERATIVO';
+        const procesador = getRowVal(row, ['PROCESADOR', 'Procesador', 'procesador', 'CPU']);
+        const ram = getRowVal(row, ['RAM', 'ram', 'Memoria RAM', 'Memoria']);
+        const disco = getRowVal(row, ['DISCO', 'Disco', 'disco', 'Disco Duro', 'Almacenamiento']);
+        const monitor = getRowVal(row, ['MONITOR', 'Monitor', 'monitor', 'Pantalla']);
+        const teclado = getRowVal(row, ['TECLADO', 'Teclado', 'teclado']);
+        const mouse = getRowVal(row, ['MOUSE', 'Mouse', 'mouse']);
+        const impresora = getRowVal(row, ['IMPRESORA', 'Impresora POS', 'Impresora', 'impresora']);
+        const dvr = getRowVal(row, ['DVR', 'dvr', 'Grabador', 'NVR']);
+        const camaras = getRowVal(row, ['CAMARAS', 'Cámaras CCTV', 'Cámaras', 'camaras', 'Camara']);
+        const cajon = getRowVal(row, ['CAJON MONEDERO', 'Cajón Monedero', 'cajon_monedero', 'Cajon']);
+        const modem = getRowVal(row, ['MODEM', 'Módem', 'modem', 'Router']);
+        const televisor = getRowVal(row, ['TELEVISOR', 'Televisor', 'televisor', 'TV']);
+        const bascula = getRowVal(row, ['BASCULA DE PESO', 'Báscula', 'bascula_peso', 'BASCULA', 'Bascula']);
+        const ups = getRowVal(row, ['UPS', 'ups', 'Bateria']);
+        const anydesk = getRowVal(row, ['ANYDESK', 'AnyDesk ID', 'anydesk', 'ID AnyDesk']);
+        const estado = getRowVal(row, ['ESTADO', 'Estado', 'estado']) || 'OPERATIVO';
 
         if (existingId) {
           // Actualizar registro existente
@@ -553,13 +571,13 @@ export class ImportExportService {
       const row = rows[i];
       const filaNum = i + 2;
 
-      const nombreComputo = cleanVal(row['NOMBRE DE COMPUTO'] || row['Nombre Computo'] || row['nombre_computo'] || row['Hostname']);
-      const modeloComputo = cleanVal(row['MODELO (COMPUTO)'] || row['Modelo Computo'] || row['modelo_computo'] || row['Modelo']);
-      const placaSistemas = cleanVal(row['PLACA SISTEMAS (COMPUTO)'] || row['Placa Sistemas'] || row['placa_sistemas']);
-      const placaInventario = cleanVal(row['PLACA INVENTARIO (COMPUTO)'] || row['Placa Inventario'] || row['placa_inventario']);
-      const serialComputo = cleanVal(row['SERIAL (COMPUTO)'] || row['Serial'] || row['serial_computo']);
-      const ubicacionFisica = cleanVal(row['Ubicacion Fisica'] || row['Ubicación Física'] || row['ubicacion_fisica'] || row['Sede']);
-      const procesoOficina = cleanVal(row['PROCESO O OFICINA'] || row['Proceso / Oficina'] || row['proceso_oficina'] || row['Area']);
+      const nombreComputo = getRowVal(row, ['NOMBRE DE COMPUTO', 'Nombre Computo', 'nombre_computo', 'Hostname', 'Equipo', 'Host']);
+      const modeloComputo = getRowVal(row, ['MODELO (COMPUTO)', 'Modelo Computo', 'modelo_computo', 'Modelo', 'MODELO']);
+      const placaSistemas = getRowVal(row, ['PLACA SISTEMAS (COMPUTO)', 'Placa Sistemas', 'placa_sistemas', 'Placa Sistemas TI']);
+      const placaInventario = getRowVal(row, ['PLACA INVENTARIO (COMPUTO)', 'Placa Inventario', 'placa_inventario', 'Placa Inv']);
+      const serialComputo = getRowVal(row, ['SERIAL (COMPUTO)', 'Serial', 'serial_computo', 'S/N', 'Serial Computo']);
+      const ubicacionFisica = getRowVal(row, ['Ubicacion Fisica', 'Ubicación Física', 'ubicacion_fisica', 'Sede', 'Ubicacion']);
+      const procesoOficina = getRowVal(row, ['PROCESO O OFICINA', 'Proceso / Oficina', 'proceso_oficina', 'Area', 'Proceso', 'Oficina']);
 
       // Evitar que puestos que pertenecen a PDV se registren en inventario sedes
       if (
@@ -590,32 +608,32 @@ export class ImportExportService {
           existingId = sedeByHostnameMap.get(nombreComputo.toLowerCase())!;
         }
 
-        const tipoEquipo = cleanVal(row['Tipo de equipo'] || row['Tipo Equipo'] || row['tipo_equipo'] || 'Portatil');
-        const procesador = cleanVal(row['Procesador'] || row['PROCESADOR'] || row['procesador']);
-        const ramTipo = cleanVal(row['TIPO (RAM)'] || row['Tipo RAM'] || row['ram_tipo']);
-        const ramCapacidad = cleanVal(row['CAPACIDAD (RAM)'] || row['RAM Capacidad'] || row['ram_capacidad'] || row['RAM']);
-        const discoTipo = cleanVal(row['Tipo de disco'] || row['Tipo Disco'] || row['disco_tipo']);
-        const discoCapacidad = cleanVal(row['CAPACIDAD (DISCO)'] || row['Disco Capacidad'] || row['disco_capacidad'] || row['Disco']);
-        const anydesk = cleanVal(row['ID ANYDESK'] || row['AnyDesk ID'] || row['id_anydesk'] || row['Anydesk']);
-        const so = cleanVal(row['Sistema Operativo'] || row['sistema_operativo']);
-        const softwareBase = cleanVal(row['Software Base'] || row['software_base']);
-        const usuarioAsignado = cleanVal(row['Usuario Asignado'] || row['usuario_asignado']);
-        const estadoEquipo = cleanVal(row['Estado de Equipo (Computo)'] || row['Estado'] || row['estado_equipo']) || 'Buen estado';
-        const accesorios = cleanVal(row['Accesorios'] || row['accesorios']);
-        const fotoUrl = cleanVal(row['Foto de equipo (Computo)'] || row['Foto URL'] || row['foto_url']);
+        const tipoEquipo = getRowVal(row, ['Tipo de equipo', 'Tipo Equipo', 'tipo_equipo', 'Tipo']) || 'Portatil';
+        const procesador = getRowVal(row, ['Procesador', 'PROCESADOR', 'procesador', 'CPU']);
+        const ramTipo = getRowVal(row, ['TIPO (RAM)', 'Tipo RAM', 'ram_tipo']);
+        const ramCapacidad = getRowVal(row, ['CAPACIDAD (RAM)', 'RAM Capacidad', 'ram_capacidad', 'RAM', 'Capacidad RAM']);
+        const discoTipo = getRowVal(row, ['Tipo de disco', 'Tipo Disco', 'disco_tipo']);
+        const discoCapacidad = getRowVal(row, ['CAPACIDAD (DISCO)', 'Disco Capacidad', 'disco_capacidad', 'Disco', 'Capacidad Disco']);
+        const anydesk = getRowVal(row, ['ID ANYDESK', 'AnyDesk ID', 'id_anydesk', 'Anydesk', 'ANYDESK']);
+        const so = getRowVal(row, ['Sistema Operativo', 'sistema_operativo', 'OS', 'S.O.']);
+        const softwareBase = getRowVal(row, ['Software Base', 'software_base', 'Software']);
+        const usuarioAsignado = getRowVal(row, ['Usuario Asignado', 'usuario_asignado', 'Usuario', 'Responsable']);
+        const estadoEquipo = getRowVal(row, ['Estado de Equipo (Computo)', 'Estado', 'estado_equipo', 'Estado Equipo']) || 'Buen estado';
+        const accesorios = getRowVal(row, ['Accesorios', 'accesorios']);
+        const fotoUrl = getRowVal(row, ['Foto de equipo (Computo)', 'Foto URL', 'foto_url', 'Foto', 'SharePoint']);
 
-        const monitorMarca = cleanVal(row['Marca (Monitor)'] || row['monitor_marca']);
-        const monitorPlaca = cleanVal(row['Placa (Monitor)'] || row['monitor_placa']);
-        const monitorSerial = cleanVal(row['Serial (Monitor)'] || row['monitor_serial']);
-        const tecladoPlaca = cleanVal(row['TECLADO (PLACA)'] || row['teclado_placa']);
-        const mousePlaca = cleanVal(row['MOUSE (PLACA)'] || row['mouse_placa']);
-        const impresoraPlaca = cleanVal(row['IMPRESORA (PLACA)'] || row['impresora_placa']);
-        const modem = cleanVal(row['MODEM'] || row['modem']);
-        const televisor = cleanVal(row['TELEVISOR'] || row['televisor']);
-        const dvr = cleanVal(row['DVR'] || row['dvr']);
-        const camaras = cleanVal(row['CAMARAS (PDV)'] || row['camaras']);
-        const cajonMonedero = cleanVal(row['CAJON MONEDERO (PDV)'] || row['cajon_monedero']);
-        const bascula = cleanVal(row['BASCULA (PDV)'] || row['bascula']);
+        const monitorMarca = getRowVal(row, ['Marca (Monitor)', 'monitor_marca', 'Marca Monitor']);
+        const monitorPlaca = getRowVal(row, ['Placa (Monitor)', 'monitor_placa', 'Placa Monitor']);
+        const monitorSerial = getRowVal(row, ['Serial (Monitor)', 'monitor_serial', 'Serial Monitor']);
+        const tecladoPlaca = getRowVal(row, ['TECLADO (PLACA)', 'teclado_placa', 'Placa Teclado', 'Teclado']);
+        const mousePlaca = getRowVal(row, ['MOUSE (PLACA)', 'mouse_placa', 'Placa Mouse', 'Mouse']);
+        const impresoraPlaca = getRowVal(row, ['IMPRESORA (PLACA)', 'impresora_placa', 'Placa Impresora', 'Impresora']);
+        const modem = getRowVal(row, ['MODEM', 'modem', 'Módem', 'Router']);
+        const televisor = getRowVal(row, ['TELEVISOR', 'televisor', 'Televisor', 'TV']);
+        const dvr = getRowVal(row, ['DVR', 'dvr', 'Grabador DVR']);
+        const camaras = getRowVal(row, ['CAMARAS (PDV)', 'camaras', 'Cámaras', 'Camaras']);
+        const cajonMonedero = getRowVal(row, ['CAJON MONEDERO (PDV)', 'cajon_monedero', 'Cajón Monedero', 'Cajon']);
+        const bascula = getRowVal(row, ['BASCULA (PDV)', 'bascula', 'Báscula', 'Bascula']);
 
         if (existingId) {
           // Actualizar

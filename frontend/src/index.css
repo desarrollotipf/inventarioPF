@@ -2,51 +2,160 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --fia-bg: #F4F6FB;
+  --fia-panel: #FFFFFF;
+  --fia-elevated: #EEF2F8;
+  --fia-hover: #E2E8F0;
+  --fia-border: #CBD5E1;
+  --fia-red: #DD1A2B;
+  --fia-red-hover: #C41625;
+  --fia-red-active: #A8121F;
+  --fia-gold: #F8C901;
+  --fia-navy: #1E2956;
+  --fia-blue: #1D4ED8;
+  --fia-text: #141D3B;
+  --fia-text-secondary: #334155;
+  --fia-text-muted: #52607A;
+}
+
 @layer base {
+  html {
+    font-size: 90%;
+    scroll-padding-top: 80px;
+    background-color: #F4F6FB;
+    color: #141D3B;
+    overflow-x: hidden;
+  }
+
+  @media (max-width: 639px) {
+    html {
+      font-size: 87.5%;
+    }
+  }
+
   body {
-    @apply bg-black text-neutral-100 min-h-screen overflow-x-hidden;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: #F4F6FB;
+    color: #141D3B;
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+  }
+
+  code, kbd, samp, pre {
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1E2956;
+    outline-offset: 2px;
+  }
+
+  /* Menús desplegables 2D planos corporativos FIA */
+  select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-color: #FFFFFF;
+    color: #141D3B;
+    border-color: #CBD5E1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231E2956' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.25rem !important;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  select:hover:not(:disabled) {
+    background-color: #F8FAFC;
+    border-color: #94A3B8;
+  }
+
+  select:focus,
+  select:focus-visible {
+    background-color: #FFFFFF;
+    border-color: #1E2956;
+    box-shadow: 0 0 0 3px rgba(30, 41, 86, 0.12);
+    outline: none;
+  }
+
+  select:disabled {
+    background-color: #EEF2F8;
+    color: #52607A;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  select option {
+    background-color: #FFFFFF;
+    color: #141D3B;
+    font-weight: 500;
   }
 }
 
-/* Custom Scrollbar Monochrome */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom Scrollbar Style Guide (Modo Claro) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #000000;
+  background: #F4F6FB;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #262626;
+  background: #CBD5E1;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #404040;
+  background: #94A3B8;
 }
 
-/* Glassmorphism utility Monochrome */
+/* Superficies 2D planas corporativas FIA (Modo Claro) */
 .glass-panel {
-  background: rgba(18, 18, 18, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
 }
 
 .glass-card {
-  background: linear-gradient(135deg, rgba(23, 23, 23, 0.8) 0%, rgba(10, 10, 10, 0.95) 100%);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
 }
 
 .glass-card-hover {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .glass-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.3);
-  box-shadow: 0 12px 30px -10px rgba(255, 255, 255, 0.08);
+  border-color: #1E2956;
+}
+
+@layer utilities {
+  .font-mono {
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.mesa-ayuda-zoom {
+  zoom: 1.05;
+}
+
+@media (min-width: 640px) {
+  .mesa-ayuda-zoom {
+    zoom: 1.1;
+  }
 }

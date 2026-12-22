@@ -1,5 +1,6 @@
+import * as path from 'path';
 import * as dotenv from 'dotenv';
-dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, '..', '.env'), override: true });
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -31,8 +32,8 @@ async function bootstrap() {
 
   // Swagger documentation
   const config = new DocumentBuilder()
-    .setTitle('Pollo Fiesta S.A. - Sistema de Gestión de Inventarios TI y PDV')
-    .setDescription('API REST integral para gestión de activos tecnológicos, circuito cerrado CCTV, mantenimiento y auditoría.')
+    .setTitle('Pollo Fiesta S.A. - Suite de Sistemas TI, Inventarios & Mesa de Ayuda')
+    .setDescription('API REST integral para gestión de activos tecnológicos, circuito cerrado CCTV, mantenimiento y mesa de ayuda con trazabilidad de tickets.')
     .setVersion('1.0')
     .addBearerAuth()
     .build();
@@ -41,8 +42,8 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3002;
   await app.listen(port);
-  logger.log(`🚀 Backend running on: http://localhost:${port}/api`);
-  logger.log(`📚 Swagger API Docs: http://localhost:${port}/api/docs`);
+  logger.log(`Backend running on: http://localhost:${port}/api`);
+  logger.log(`Swagger API Docs: http://localhost:${port}/api/docs`);
 }
 
 bootstrap();

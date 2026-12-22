@@ -59,19 +59,53 @@ const parseDevicePlate = (val?: string | null) => {
   return { modelo: clean, placa: '', hasDevice: true };
 };
 
+// Helper para extraer y separar Capacidad y Tipo de RAM
+const parseRamInfo = (ramStr?: string | null) => {
+  if (!ramStr || ramStr === 'N/A' || ramStr.trim() === '') {
+    return { capacidad: 'N/A', tipo: 'N/A' };
+  }
+  const str = String(ramStr).trim();
+  const ddrMatch = str.match(/(LPDDR\d|DDR\d|DDR)/i);
+  const tipo = ddrMatch ? ddrMatch[0].toUpperCase() : 'DDR3 / DDR4';
+  const capMatch = str.match(/(\d+\s*(?:GB|MB|TB))/i);
+  const capacidad = capMatch ? capMatch[0].toUpperCase() : (str.replace(new RegExp(tipo, 'i'), '').trim() || str);
+  return { capacidad, tipo };
+};
+
+// Helper para extraer y separar Capacidad y Tipo de Disco
+const parseDiscoInfo = (discoStr?: string | null) => {
+  if (!discoStr || discoStr === 'N/A' || discoStr.trim() === '') {
+    return { capacidad: 'N/A', tipo: 'N/A' };
+  }
+  const str = String(discoStr).trim();
+  const tipoMatch = str.match(/(SSD|HDD|NVME|M\.2)/i);
+  const tipo = tipoMatch ? tipoMatch[0].toUpperCase() : 'SSD';
+  const capMatch = str.match(/(\d+\s*(?:GB|TB|MB))/i);
+  const capacidad = capMatch ? capMatch[0].toUpperCase() : (str.replace(new RegExp(tipo, 'i'), '').trim() || str);
+  return { capacidad, tipo };
+};
+
 export const PdvDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<'info' | 'perifericos' | 'mantenimientos' | 'notas'>('info');
-  const [perifericosView, setPerifericosView] = useState<'cards' | 'table'>('cards');
+  type PdvActiveTab = 'computador' | 'monitor' | 'impresora' | 'perifericos' | 'bascula_cajon' | 'cctv' | 'red_ups' | 'mantenimientos' | 'notas';
+  const [activeTab, setActiveTab] = useState<PdvActiveTab>('computador');
   const [nuevaNota, setNuevaNota] = useState('');
   const [copiedAnydesk, setCopiedAnydesk] = useState(false);
+  const [copiedPlaca, setCopiedPlaca] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isMantenimientoModalOpen, setIsMantenimientoModalOpen] = useState(false);
   const [editingMantenimiento, setEditingMantenimiento] = useState<any | null>(null);
+
+  const copyPlate = (val: string, label: string) => {
+    if (!val || val === 'N/A') return;
+    navigator.clipboard.writeText(val);
+    setCopiedPlaca(label);
+    setTimeout(() => setCopiedPlaca(null), 2000);
+  };
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -124,7 +158,7 @@ export const PdvDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-6 animate-pulse">
-        <div className="h-12 bg-neutral-800 rounded-2xl w-1/3" />
+        <div className="h-12 bg-[#EEF2F8] rounded-2xl w-1/3" />
         <div className="h-64 bg-neutral-900 rounded-3xl" />
       </div>
     );
@@ -287,27 +321,27 @@ export const PdvDetail: React.FC = () => {
       <div>
         <button
           onClick={() => navigate('/pdv')}
-          className="inline-flex items-center gap-2 text-xs font-bold text-neutral-400 hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-[#334155] hover:text-[#1D4ED8] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Volver a Lista de Puntos de Venta</span>
         </button>
       </div>
 
-      {/* FICHA PRINCIPAL DEL PDV (Diseño idéntico a Sedes) */}
-      <div className="glass-card rounded-3xl border border-neutral-800 shadow-2xl overflow-hidden">
+      {/* FICHA PRINCIPAL DEL PDV */}
+      <div className="bg-[#FFFFFF] rounded-3xl border border-[#CBD5E1] shadow-2xl overflow-hidden">
         {/* Header con Icono, Nombre, Subtítulo y Acciones */}
-        <div className="p-6 border-b border-neutral-800 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-neutral-900">
+        <div className="p-6 border-b border-[#CBD5E1] flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#FFFFFF]">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-neutral-800 border border-neutral-700 text-white flex items-center justify-center font-bold text-2xl shadow-xl shrink-0">
-              <Store className="w-7 h-7 text-white" />
+            <div className="w-14 h-14 rounded-2xl bg-[#EEF2F8] border border-[#CBD5E1] text-[#1D4ED8] flex items-center justify-center font-bold text-2xl shadow-xl shrink-0">
+              <Store className="w-7 h-7 text-[#1D4ED8]" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl md:text-2xl font-black text-white tracking-tight">
+                <h1 className="text-xl md:text-2xl font-black text-[#141D3B] tracking-tight">
                   {pdv.pdv_nombre}
                 </h1>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-300 font-semibold border border-neutral-700">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EEF2F8] text-[#334155] font-semibold border border-[#CBD5E1]">
                   Punto de Venta POS
                 </span>
                 <Badge variant={pdv.estado === 'ACTIVO' ? 'success' : 'default'}>
@@ -315,19 +349,19 @@ export const PdvDetail: React.FC = () => {
                 </Badge>
               </div>
 
-              {/* Subtítulo dinámico: solo muestra lo que realmente existe */}
-              <div className="flex flex-wrap items-center gap-x-2 text-xs text-neutral-400 font-semibold mt-1">
+              {/* Subtítulo dinámico */}
+              <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#334155] font-semibold mt-1">
                 {pdv.numero && (
-                  <span>Código: <strong className="text-neutral-200">#{pdv.numero}</strong></span>
+                  <span>Código: <strong className="text-[#141D3B]">#{pdv.numero}</strong></span>
                 )}
                 {pdv.pc_modelo && pdv.pc_modelo !== 'N/A' && (
-                  <span>• Modelo: <strong className="text-neutral-200 font-medium">{pdv.pc_modelo}</strong></span>
+                  <span>• Modelo: <strong className="text-[#141D3B] font-medium">{pdv.pc_modelo}</strong></span>
                 )}
                 {pdv.pc_placa && pdv.pc_placa !== 'N/A' && (
-                  <span>• Placa PC: <strong className="font-mono text-white font-bold">{pdv.pc_placa}</strong></span>
+                  <span>• Placa PC: <strong className="font-mono text-[#1D4ED8] font-bold">{pdv.pc_placa}</strong></span>
                 )}
                 {pdv.anydesk && pdv.anydesk !== 'N/A' && (
-                  <span>• AnyDesk: <strong className="font-mono text-neutral-200">{pdv.anydesk}</strong></span>
+                  <span>• AnyDesk: <strong className="font-mono text-[#141D3B]">{pdv.anydesk}</strong></span>
                 )}
               </div>
             </div>
@@ -337,14 +371,14 @@ export const PdvDetail: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setIsEditModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-200 text-black text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow"
+              className="px-3.5 py-2 rounded-xl bg-[#DD1A2B] hover:bg-[#C41625] active:bg-[#A8121F] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-lg shadow-[#6EA0FF]/20"
             >
               <Edit className="w-3.5 h-3.5" />
               <span>Editar Equipamiento</span>
             </button>
             <button
               onClick={() => setIsDeleteModalOpen(true)}
-              className="p-2 rounded-xl text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer border border-transparent hover:border-red-500/20"
+              className="p-2 rounded-xl text-[#334155] hover:text-[#B91C1C] hover:bg-[#DD1A2B]/10 transition-colors cursor-pointer border border-transparent hover:border-[#EF4444]/20"
               title="Eliminar punto de venta"
             >
               <Trash2 className="w-4 h-4" />
@@ -352,27 +386,40 @@ export const PdvDetail: React.FC = () => {
           </div>
         </div>
 
-        {/* Barra de Navegación por Pestañas (Igual que Sedes) */}
-        <div className="px-6 border-b border-neutral-800 bg-neutral-950 flex items-center gap-2 overflow-x-auto">
+        {/* Barra de Navegación por Pestañas Estrictas */}
+        <div className="px-6 border-b border-[#CBD5E1] bg-[#FFFFFF]/60 flex items-center gap-1.5 overflow-x-auto">
           {[
-            { id: 'info', label: 'Hardware & Software', icon: Cpu },
-            { id: 'perifericos', label: `Periféricos & Conexiones (${activeEquipment.length})`, icon: Monitor },
-            { id: 'mantenimientos', label: `Mantenimientos (${mantenimientos.length})`, icon: Wrench },
-            { id: 'notas', label: `Bitácora de Soporte (${notas.length})`, icon: FileText },
+            { id: 'computador', label: 'Computador (Hardware)', icon: Monitor, badge: null },
+            { id: 'monitor', label: 'Monitor', icon: Monitor, badge: monitorParsed.hasDevice ? 'Activo' : null },
+            { id: 'impresora', label: 'Impresora POS', icon: Printer, badge: impresoraParsed.hasDevice ? 'Activa' : null },
+            { id: 'perifericos', label: 'Periféricos', icon: Keyboard, badge: (tecladoParsed.hasDevice || mouseParsed.hasDevice) ? 'Activo' : null },
+            { id: 'bascula_cajon', label: 'Báscula & Cajón', icon: Scale, badge: (pdv.bascula_peso || pdv.cajon_monedero) ? 'Activo' : null },
+            { id: 'cctv', label: 'Seguridad CCTV & DVR', icon: Video, badge: pdv.dvr ? 'CCTV' : null },
+            { id: 'red_ups', label: 'Módem & UPS', icon: Wifi, badge: null },
+            { id: 'mantenimientos', label: 'Mantenimientos', icon: Wrench, badge: mantenimientos.length ? `${mantenimientos.length}` : null },
+            { id: 'notas', label: 'Bitácora de Soporte', icon: FileText, badge: notas.length ? `${notas.length}` : null },
           ].map((tab) => {
             const Icon = tab.icon;
+            const isSelected = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`py-3 px-3 text-xs font-bold border-b-2 flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-white text-white font-black'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-200'
+                className={`py-3 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? 'border-[#1D4ED8] text-[#1D4ED8] font-black'
+                    : 'border-transparent text-[#334155] hover:text-[#141D3B]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
                 <span>{tab.label}</span>
+                {tab.badge && (
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
+                    isSelected ? 'bg-[#DD1A2B]/20 text-[#1D4ED8]' : 'bg-[#EEF2F8] text-[#334155]'
+                  }`}>
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -380,240 +427,490 @@ export const PdvDetail: React.FC = () => {
 
         {/* Cuerpo de Contenido */}
         <div className="p-6 space-y-6">
-          {/* TAB 1: HARDWARE & SOFTWARE */}
-          {activeTab === 'info' && (
-            <div className="space-y-6">
-              {/* Barra de 3 Columnas: Responsable, Ubicación, AnyDesk */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-1">
-                  <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-white" />
-                    <span>Responsable / Operación</span>
-                  </p>
-                  <p className="text-sm font-bold text-white">Cajero(a) / Administrador</p>
-                  <p className="text-xs text-neutral-400 font-medium">Facturación Comercial POS</p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-1">
-                  <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-white" />
-                    <span>Ubicación / Ciudad</span>
-                  </p>
-                  <p className="text-sm font-bold text-white">{pdv.pdv_nombre}</p>
-                  <p className="text-xs text-neutral-400">{pdv.ciudad || 'Colombia'}</p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-1">
-                  <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-white" />
-                    <span>AnyDesk ID Remoto</span>
-                  </p>
-                  {pdv.anydesk && pdv.anydesk !== 'N/A' ? (
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-black font-mono text-white">
-                        {pdv.anydesk}
-                      </span>
-                      <button
-                        onClick={() => copyAnydesk(String(pdv.anydesk))}
-                        className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        {copiedAnydesk ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        <span>{copiedAnydesk ? 'Copiado' : 'Copiar'}</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="text-sm font-mono text-neutral-500">-</p>
-                  )}
-                  <p className="text-[11px] text-neutral-400">Acceso a soporte técnico remoto</p>
-                </div>
-              </div>
-
-              {/* Tarjetas de Especificaciones de Hardware del PC */}
-              <div>
-                <h4 className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-3">
-                  Especificaciones del Computador Principal de Caja
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">
-                    <p className="text-[10px] text-neutral-400 uppercase">Procesador</p>
-                    <p className="text-xs font-bold text-neutral-200">{pdv.procesador || 'Intel / AMD Cómputo POS'}</p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">
-                    <p className="text-[10px] text-neutral-400 uppercase">Memoria RAM</p>
-                    <p className="text-xs font-bold text-white">{pdv.ram || '4 GB RAM'}</p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">
-                    <p className="text-[10px] text-neutral-400 uppercase">Disco Duro</p>
-                    <p className="text-xs font-bold text-white">{pdv.disco || 'SSD Almacenamiento'}</p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">
-                    <p className="text-[10px] text-neutral-400 uppercase">Terminal POS</p>
-                    <p className="text-xs font-bold text-white truncate">{pdv.pc_modelo || 'All In One POS'}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Software Base y Conectividad */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-1">
-                  <p className="text-[10px] font-bold text-neutral-400 uppercase">Software Base & Facturación</p>
-                  <p className="text-xs text-neutral-300 font-medium leading-relaxed">
-                    Sistema Operativo Windows POS • Software de Facturación Comercial y Tirillas • AnyDesk Soporte TI • Drivers SAT / Epson.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-1">
-                  <p className="text-[10px] font-bold text-neutral-400 uppercase">Circuito de Seguridad y Red</p>
-                  <p className="text-xs text-neutral-300 font-medium leading-relaxed">
-                    {pdv.dvr ? `Grabador Digital DVR (${pdv.camaras || 4} cámaras) • ` : ''}
-                    {pdv.modem ? `Módem WAN: ${pdv.modem} • ` : ''}
-                    {pdv.ups ? `Sistema de Respaldo UPS: ${pdv.ups}` : 'Conexión eléctrica directa'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: PERIFÉRICOS & CONEXIONES */}
-          {activeTab === 'perifericos' && (
-            <div className="space-y-4">
-              {/* Barra superior con selector de vista (Tarjetas vs Tabla) */}
-              <div className="flex items-center justify-between pb-2 border-b border-neutral-800">
-                <span className="text-xs text-neutral-400 font-semibold">
-                  Dotación tecnológica activa: {activeEquipment.length} dispositivos en servicio
-                </span>
-                <div className="flex items-center gap-1 bg-neutral-900 p-1 rounded-xl border border-neutral-800">
-                  <button
-                    onClick={() => setPerifericosView('cards')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      perifericosView === 'cards'
-                        ? 'bg-neutral-800 text-white shadow'
-                        : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Tarjetas</span>
-                  </button>
-                  <button
-                    onClick={() => setPerifericosView('table')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      perifericosView === 'table'
-                        ? 'bg-neutral-800 text-white shadow'
-                        : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    <List className="w-3.5 h-3.5" />
-                    <span>Tabla</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* VISTA 1: TARJETAS (Idéntica a Sedes) */}
-              {perifericosView === 'cards' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {activeEquipment.map((p) => {
-                    const DeviceIcon = p.icon;
-                    const hasPlaca = p.placa && p.placa !== 'N/A' && p.placa.trim() !== '';
-                    const hasModelo = p.modelo && p.modelo !== 'N/A' && p.modelo.trim() !== '';
-
-                    return (
-                      <div key={p.id} className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-2.5 hover:border-neutral-700 transition-colors">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-white flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-neutral-800 text-white flex items-center justify-center shrink-0 border border-neutral-700">
-                              <DeviceIcon className="w-3.5 h-3.5 text-white" />
-                            </div>
-                            <span>{p.dispositivo}</span>
+          {/* PESTAÑA EXCLUSIVA 1: COMPUTADOR (HARDWARE PURO DE CAJA) */}
+          {activeTab === 'computador' && (() => {
+            const ramInfo = parseRamInfo(pdv.ram);
+            const discoInfo = parseDiscoInfo(pdv.disco);
+            return (
+              <div className="space-y-6">
+                {/* Tarjeta Principal del Computador */}
+                <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-4 shadow-sm">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8] shrink-0">
+                        <Monitor className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-lg font-black text-[#141D3B]">{pdv.pc_modelo || 'Computador POS'}</h3>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FFFFFF] text-[#1D4ED8] font-bold border border-[#CBD5E1]">
+                            Equipo Principal de Caja
                           </span>
-                          <Badge variant="info">{p.categoria}</Badge>
                         </div>
+                        <p className="text-xs text-[#334155] mt-0.5">
+                          Terminal de punto de venta asignado a {pdv.pdv_nombre}
+                        </p>
+                      </div>
+                    </div>
 
-                        {hasModelo && (
-                          <p className="text-xs text-neutral-200 font-semibold">{p.modelo}</p>
-                        )}
-                        <p className="text-[11px] text-neutral-400">{p.detalle}</p>
-
-                        {/* Barra inferior: si no tiene placa no la pone */}
-                        {hasPlaca && (
-                          <div className="text-[11px] font-mono text-neutral-400 pt-2 border-t border-neutral-800 flex justify-between items-center">
-                            <span>Placa Inventario:</span>
-                            <span className="bg-neutral-800 px-2 py-0.5 rounded border border-neutral-700 text-white font-bold">
-                              {p.placa}
-                            </span>
-                          </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <div className="px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center gap-2 shadow-inner">
+                        <div>
+                          <span className="text-[10px] text-[#334155] uppercase block font-bold">Placa PC</span>
+                          <span className="font-mono text-sm font-bold text-[#1D4ED8]">
+                            {pdv.pc_placa && pdv.pc_placa !== 'N/A' ? pdv.pc_placa : 'Sin Placa'}
+                          </span>
+                        </div>
+                        {pdv.pc_placa && pdv.pc_placa !== 'N/A' && (
+                          <button
+                            type="button"
+                            onClick={() => copyPlate(pdv.pc_placa, 'placa_pc')}
+                            className="p-1 rounded text-[#334155] hover:text-white transition-colors cursor-pointer"
+                            title="Copiar Placa"
+                          >
+                            {copiedPlaca === 'placa_pc' ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                /* VISTA 2: TABLA EMPRESARIAL */
-                <div className="overflow-x-auto rounded-2xl border border-neutral-800">
-                  <table className="w-full text-left border-collapse whitespace-nowrap text-xs">
-                    <thead className="bg-neutral-900 border-b border-neutral-800 shadow-sm">
-                      <tr className="text-[11px] font-bold uppercase tracking-wider text-neutral-300 divide-x divide-neutral-800">
-                        <th className="py-3 px-4">Componente / Periférico</th>
-                        <th className="py-3 px-4">Categoría</th>
-                        <th className="py-3 px-4">Marca & Modelo</th>
-                        <th className="py-3 px-4">Placa de Inventario</th>
-                        <th className="py-3 px-4">Especificación / Detalle</th>
-                        <th className="py-3 px-4 text-center">Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-800 bg-neutral-950 font-medium">
-                      {activeEquipment.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                          <tr key={item.id} className="hover:bg-neutral-900/60 transition-colors divide-x divide-neutral-800">
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-neutral-800 border border-neutral-700 text-white flex items-center justify-center shrink-0">
-                                  <Icon className="w-4 h-4" />
-                                </div>
-                                <span className="font-bold text-white">{item.dispositivo}</span>
-                              </div>
+                      <div className="px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center gap-2 shadow-inner">
+                        <div>
+                          <span className="text-[10px] text-[#334155] uppercase block font-bold">AnyDesk ID</span>
+                          <span className="font-mono text-sm font-bold text-[#141D3B]">
+                            {pdv.anydesk && pdv.anydesk !== 'N/A' ? pdv.anydesk : 'N/A'}
+                          </span>
+                        </div>
+                        {pdv.anydesk && pdv.anydesk !== 'N/A' && (
+                          <button
+                            type="button"
+                            onClick={() => copyPlate(pdv.anydesk, 'anydesk')}
+                            className="p-1 rounded text-[#334155] hover:text-white transition-colors cursor-pointer"
+                            title="Copiar AnyDesk"
+                          >
+                            {copiedPlaca === 'anydesk' ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Todo lo que tiene el computador: Procesador, RAM Tipo, RAM Capacidad, Disco Tipo, Disco Capacidad */}
+                  <div>
+                    <h4 className="text-xs font-bold text-[#334155] uppercase tracking-wider mb-3 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <Cpu className="w-4 h-4 text-[#1D4ED8]" />
+                        <span>Especificaciones de Hardware Integradas en el Computador</span>
+                      </span>
+                      <span className="text-[10px] text-[#52607A] font-medium">Arquitectura POS de Punto de Venta</span>
+                    </h4>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                      {/* 1. CPU */}
+                      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-2 flex flex-col justify-between shadow-sm">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-[#334155] uppercase font-bold flex items-center gap-1">
+                              <Cpu className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                              <span>Procesador (CPU)</span>
+                            </span>
+                          </div>
+                          <p className="text-sm font-black text-[#141D3B] mt-1.5 line-clamp-2" title={pdv.procesador}>
+                            {pdv.procesador || 'Intel / AMD POS'}
+                          </p>
+                        </div>
+                        <p className="text-[10px] text-[#334155] pt-1.5 border-t border-[#CBD5E1]/60">Cerebro de Facturación</p>
+                      </div>
+
+                      {/* 2. TIPO DE RAM (¡COLUMNA/TARJETA EXPLÍCITA!) */}
+                      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#1D4ED8]/40 space-y-2 flex flex-col justify-between shadow-sm relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-12 h-12 bg-[#DD1A2B]/10 rounded-bl-full pointer-events-none" />
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-[#334155] uppercase font-bold flex items-center gap-1">
+                              <Layers className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                              <span>Tipo de RAM</span>
+                            </span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF2F8] text-[#1D4ED8] font-bold border border-[#CBD5E1]">
+                              Tecnología
+                            </span>
+                          </div>
+                          <p className="text-base font-black text-[#1E3A8A] mt-1.5">
+                            {ramInfo.tipo}
+                          </p>
+                        </div>
+                        <p className="text-[10px] text-[#334155] pt-1.5 border-t border-[#CBD5E1]/60">Generación de Bus</p>
+                      </div>
+
+                      {/* 3. CAPACIDAD DE RAM */}
+                      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-2 flex flex-col justify-between shadow-sm">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-[#334155] uppercase font-bold flex items-center gap-1">
+                              <Layers className="w-3.5 h-3.5 text-[#10B981]" />
+                              <span>Capacidad RAM</span>
+                            </span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF2F8] text-[#10B981] font-bold border border-[#CBD5E1]">
+                              Memoria
+                            </span>
+                          </div>
+                          <p className="text-base font-black text-[#141D3B] mt-1.5">
+                            {ramInfo.capacidad}
+                          </p>
+                        </div>
+                        <p className="text-[10px] text-[#334155] pt-1.5 border-t border-[#CBD5E1]/60">Memoria Volátil</p>
+                      </div>
+
+                      {/* 4. TIPO DE DISCO */}
+                      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-2 flex flex-col justify-between shadow-sm">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-[#334155] uppercase font-bold flex items-center gap-1">
+                              <HardDrive className="w-3.5 h-3.5 text-[#A16207]" />
+                              <span>Tipo de Disco</span>
+                            </span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF2F8] text-[#A16207] font-bold border border-[#CBD5E1]">
+                              Tecnología
+                            </span>
+                          </div>
+                          <p className="text-base font-black text-[#141D3B] mt-1.5">
+                            {discoInfo.tipo}
+                          </p>
+                        </div>
+                        <p className="text-[10px] text-[#334155] pt-1.5 border-t border-[#CBD5E1]/60">Unidad de Almacenamiento</p>
+                      </div>
+
+                      {/* 5. CAPACIDAD DE DISCO */}
+                      <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-2 flex flex-col justify-between shadow-sm">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-[#334155] uppercase font-bold flex items-center gap-1">
+                              <HardDrive className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                              <span>Capacidad Disco</span>
+                            </span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF2F8] text-[#334155] font-bold border border-[#CBD5E1]">
+                              Espacio
+                            </span>
+                          </div>
+                          <p className="text-base font-black text-[#141D3B] mt-1.5">
+                            {discoInfo.capacidad}
+                          </p>
+                        </div>
+                        <p className="text-[10px] text-[#334155] pt-1.5 border-t border-[#CBD5E1]/60">Almacenamiento Local</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Ficha Técnica Oficial del POS */}
+                  <div>
+                    <h4 className="text-xs font-bold text-[#334155] uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-[#1D4ED8]" />
+                      <span>Ficha Técnica Oficial del Terminal POS</span>
+                    </h4>
+                    <div className="rounded-2xl border border-[#CBD5E1] overflow-hidden bg-[#FFFFFF]/80 shadow-sm">
+                      <table className="w-full text-xs text-left">
+                        <thead>
+                          <tr className="bg-[#FFFFFF] text-[#334155] border-b border-[#CBD5E1] uppercase text-[10px] font-bold">
+                            <th className="py-2.5 px-4">Componente</th>
+                            <th className="py-2.5 px-4">Tipo / Tecnología</th>
+                            <th className="py-2.5 px-4">Capacidad / Valor</th>
+                            <th className="py-2.5 px-4">Función en Caja</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#CBD5E1] text-[#141D3B]">
+                          <tr className="hover:bg-[#EEF2F8] transition-colors">
+                            <td className="py-2.5 px-4 font-bold flex items-center gap-2">
+                              <Cpu className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                              <span>Procesador (CPU)</span>
                             </td>
-                            <td className="py-3 px-4">
-                              <span className="text-[11px] px-2 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-neutral-300 font-semibold uppercase">
-                                {item.categoria}
+                            <td className="py-2.5 px-4 text-[#334155]">Cálculo POS</td>
+                            <td className="py-2.5 px-4 font-mono font-bold text-[#141D3B]">{pdv.procesador || 'Intel / AMD'}</td>
+                            <td className="py-2.5 px-4 text-[#10B981] font-semibold">Cerebro de Facturación</td>
+                          </tr>
+                          <tr className="hover:bg-[#EEF2F8] transition-colors bg-[#EEF2F8]/30">
+                            <td className="py-2.5 px-4 font-bold flex items-center gap-2">
+                              <Layers className="w-3.5 h-3.5 text-[#1E3A8A]" />
+                              <span>Memoria RAM</span>
+                            </td>
+                            <td className="py-2.5 px-4 font-mono font-bold text-[#1E3A8A]">
+                              <span className="px-2 py-0.5 rounded bg-[#EEF2F8] border border-[#1D4ED8]/40 text-[#1D4ED8]">
+                                {ramInfo.tipo}
                               </span>
                             </td>
-                            <td className="py-3 px-4 text-neutral-200 font-medium">
-                              {item.modelo || '-'}
-                            </td>
-                            <td className="py-3 px-4 font-mono font-bold text-white">
-                              {item.placa ? (
-                                <span className="bg-neutral-800 px-2 py-0.5 rounded border border-neutral-700">
-                                  {item.placa}
-                                </span>
-                              ) : (
-                                <span className="text-neutral-600 font-normal">-</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-neutral-400 font-mono text-[11px]">
-                              {item.detalle}
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              <Badge variant="success">Operativo</Badge>
-                            </td>
+                            <td className="py-2.5 px-4 font-mono font-bold text-[#141D3B]">{ramInfo.capacidad}</td>
+                            <td className="py-2.5 px-4 text-[#1E3A8A] font-semibold">Memoria de Ejecución POS</td>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                          <tr className="hover:bg-[#EEF2F8] transition-colors">
+                            <td className="py-2.5 px-4 font-bold flex items-center gap-2">
+                              <HardDrive className="w-3.5 h-3.5 text-[#A16207]" />
+                              <span>Almacenamiento (Disco)</span>
+                            </td>
+                            <td className="py-2.5 px-4 font-mono font-bold text-[#A16207]">
+                              <span className="px-2 py-0.5 rounded bg-[#EEF2F8] border border-[#CBD5E1]">
+                                {discoInfo.tipo}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-4 font-mono font-bold text-[#141D3B]">{discoInfo.capacidad}</td>
+                            <td className="py-2.5 px-4 text-[#334155] font-semibold">Base de Datos Local</td>
+                          </tr>
+                          <tr className="hover:bg-[#EEF2F8] transition-colors bg-[#EEF2F8]/30">
+                            <td className="py-2.5 px-4 font-bold flex items-center gap-2">
+                              <Monitor className="w-3.5 h-3.5 text-[#334155]" />
+                              <span>Placa de Inventario</span>
+                            </td>
+                            <td className="py-2.5 px-4 text-[#334155]">Identificación</td>
+                            <td className="py-2.5 px-4 font-mono font-bold text-[#1D4ED8]">{pdv.pc_placa || 'Sin Placa'}</td>
+                            <td className="py-2.5 px-4 text-[#10B981] font-semibold">Activo Fijo</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
-              )}
+              </div>
+            );
+          })()}
+
+          {/* PESTAÑA EXCLUSIVA: PERIFÉRICOS DE ENTRADA (TECLADO & MOUSE) */}
+          {activeTab === 'perifericos' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Teclado */}
+                <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-3 shadow-sm">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#CBD5E1]">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Keyboard className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#141D3B]">Teclado USB de Facturación</h4>
+                      <p className="text-xs text-[#334155]">Digitación de comandas y ventas</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                      <span className="text-[10px] text-[#334155] uppercase font-bold">Modelo / Referencia</span>
+                      <p className="text-sm font-bold text-[#141D3B]">{pdv.teclado || 'Teclado Estándar USB'}</p>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                      <span className="text-[10px] text-[#334155] uppercase font-bold">Placa de Inventario</span>
+                      <p className="text-sm font-mono font-bold text-[#1D4ED8]">{tecladoParsed.placa || 'Sin Placa'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mouse */}
+                <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-3 shadow-sm">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#CBD5E1]">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Mouse className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#141D3B]">Mouse Óptico de Caja</h4>
+                      <p className="text-xs text-[#334155]">Navegación en el software POS</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                      <span className="text-[10px] text-[#334155] uppercase font-bold">Modelo / Referencia</span>
+                      <p className="text-sm font-bold text-[#141D3B]">{pdv.mouse || 'Mouse Óptico USB'}</p>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                      <span className="text-[10px] text-[#334155] uppercase font-bold">Placa de Inventario</span>
+                      <p className="text-sm font-mono font-bold text-[#1D4ED8]">{mouseParsed.placa || 'Sin Placa'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
+
+          {/* PESTAÑA EXCLUSIVA 2: MONITOR */}
+          {activeTab === 'monitor' && (
+            <div className="space-y-6">
+              <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-4">
+                <div className="flex items-center justify-between pb-4 border-b border-[#CBD5E1]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Monitor className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-black text-[#141D3B]">Monitor de Facturación</h3>
+                      <p className="text-xs text-[#334155]">Pantalla conectada a la caja registradora</p>
+                    </div>
+                  </div>
+                  <Badge variant="info">Display Activo</Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase font-bold">Modelo / Tipo de Pantalla</span>
+                    <p className="text-sm font-bold text-[#141D3B]">{pdv.monitor || 'Display Integrado POS'}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase font-bold">Placa de Inventario</span>
+                    <p className="text-base font-mono font-bold text-[#1D4ED8]">
+                      {monitorParsed.placa || (pdv.monitor_placa && pdv.monitor_placa !== 'N/A' ? pdv.monitor_placa : 'N/A')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PESTAÑA EXCLUSIVA 3: IMPRESORA POS */}
+          {activeTab === 'impresora' && (
+            <div className="space-y-6">
+              <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-4">
+                <div className="flex items-center justify-between pb-4 border-b border-[#CBD5E1]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Printer className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-black text-[#141D3B]">Impresora Térmica de Recibos</h3>
+                      <p className="text-xs text-[#334155]">Emisión de tirillas, facturas electrónicas y comandas</p>
+                    </div>
+                  </div>
+                  <Badge variant="success">Asignada al PDV</Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase font-bold">Modelo / Marca</span>
+                    <p className="text-sm font-bold text-[#141D3B]">{pdv.impresora || 'Impresora Térmica POS'}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase font-bold">Placa de Inventario</span>
+                    <p className="text-base font-mono font-bold text-[#1D4ED8]">
+                      {impresoraParsed.placa || (pdv.impresora_placa && pdv.impresora_placa !== 'N/A' ? pdv.impresora_placa : 'N/A')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PESTAÑA EXCLUSIVA 4: BÁSCULA & CAJÓN */}
+          {activeTab === 'bascula_cajon' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Báscula */}
+                <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-3">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#CBD5E1]">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Scale className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#141D3B]">Báscula de Peso Comercial</h4>
+                      <p className="text-xs text-[#334155]">Pesaje de pollo en mostrador</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                      <span className="text-[10px] text-[#334155] uppercase">Referencia Registrada</span>
+                      <p className="text-sm font-bold text-[#141D3B]">{pdv.bascula_peso || 'No registrada'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cajón Monedero */}
+                <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-3">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#CBD5E1]">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <DollarSign className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#141D3B]">Cajón Monedero</h4>
+                      <p className="text-xs text-[#334155]">Apertura automática con impresora</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                      <span className="text-[10px] text-[#334155] uppercase">Referencia Registrada</span>
+                      <p className="text-sm font-bold text-[#141D3B]">{pdv.cajon_monedero || 'No registrado'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PESTAÑA EXCLUSIVA 5: SEGURIDAD CCTV & DVR */}
+          {activeTab === 'cctv' && (
+            <div className="space-y-6">
+              <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-4">
+                <div className="flex items-center justify-between pb-4 border-b border-[#CBD5E1]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Video className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-black text-[#141D3B]">Circuito Cerrado de Televisión (CCTV)</h3>
+                      <p className="text-xs text-[#334155]">Videovigilancia del Punto de Venta</p>
+                    </div>
+                  </div>
+                  <Badge variant="info">{pdv.camaras || 'CCTV Activo'}</Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase font-bold">Grabador Digital (DVR / NVR)</span>
+                    <p className="text-sm font-bold text-[#141D3B]">{pdv.dvr || 'Sin DVR asignado'}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase font-bold">Total Cámaras Conectadas</span>
+                    <p className="text-sm font-bold text-[#1E3A8A]">{pdv.camaras || 'N/A'}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PESTAÑA EXCLUSIVA 6: RED & UPS */}
+          {activeTab === 'red_ups' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Módem */}
+                <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-3">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#CBD5E1]">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Wifi className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#141D3B]">Módem & Enlace de Datos</h4>
+                      <p className="text-xs text-[#334155]">Conectividad a la red corporativa</p>
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase">Proveedor y Equipo</span>
+                    <p className="text-sm font-bold text-[#141D3B]">{pdv.modem || 'Sin Módem dedicado'}</p>
+                  </div>
+                </div>
+
+                {/* UPS */}
+                <div className="p-6 rounded-3xl bg-[#EEF2F8] border border-[#CBD5E1] space-y-3">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#CBD5E1]">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center justify-center text-[#1D4ED8]">
+                      <Zap className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#141D3B]">Sistema de Respaldo UPS</h4>
+                      <p className="text-xs text-[#334155]">Protección eléctrica de caja y POS</p>
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] space-y-1">
+                    <span className="text-[10px] text-[#334155] uppercase">Referencia UPS</span>
+                    <p className="text-sm font-bold text-[#141D3B]">{pdv.ups || 'Conexión eléctrica directa'}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
 
           {/* TAB 3: MANTENIMIENTOS */}
           {activeTab === 'mantenimientos' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-1 border-b border-neutral-800">
-                <span className="text-xs text-neutral-400 font-medium">
+              <div className="flex items-center justify-between pb-1 border-b border-[#CBD5E1]">
+                <span className="text-xs text-[#334155] font-medium">
                   Historial y programación de intervenciones técnicas del PDV
                 </span>
                 <button
@@ -622,7 +919,7 @@ export const PdvDetail: React.FC = () => {
                     setEditingMantenimiento(null);
                     setIsMantenimientoModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-200 text-black text-xs font-bold transition-all cursor-pointer shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#DD1A2B] hover:bg-[#C41625] active:bg-[#A8121F] text-white text-xs font-bold transition-all cursor-pointer shadow-sm"
                 >
                   <Wrench className="w-3.5 h-3.5" />
                   <span>Programar Mantenimiento</span>
@@ -631,19 +928,19 @@ export const PdvDetail: React.FC = () => {
 
               <div className="space-y-3">
                 {mantenimientos.map((m: any) => (
-                  <div key={m.id} className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start justify-between">
+                  <div key={m.id} className="p-4 rounded-2xl bg-[#EEF2F8]/40 border border-[#CBD5E1] flex items-start justify-between">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white">{m.tipo}</span>
+                        <span className="text-xs font-bold text-[#141D3B]">{m.tipo}</span>
                         <Badge variant={m.estado === 'FINALIZADO' ? 'success' : m.estado === 'EN_PROCESO' ? 'info' : 'warning'}>
                           {m.estado}
                         </Badge>
                       </div>
-                      <p className="text-xs text-neutral-300">{m.descripcion}</p>
-                      <p className="text-[10px] text-neutral-500">Técnico: {m.tecnico_responsable || 'Soporte TI'}</p>
+                      <p className="text-xs text-[#334155]">{m.descripcion}</p>
+                      <p className="text-[10px] text-[#52607A]">Técnico: {m.tecnico_responsable || 'Soporte TI'}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono text-neutral-400">
+                      <span className="text-xs font-mono text-[#334155]">
                         {m.fecha_programada ? new Date(m.fecha_programada).toLocaleDateString() : 'Por agendar'}
                       </span>
                       <button
@@ -651,7 +948,7 @@ export const PdvDetail: React.FC = () => {
                           setEditingMantenimiento(m);
                           setIsMantenimientoModalOpen(true);
                         }}
-                        className="p-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white transition-colors cursor-pointer"
+                        className="p-1 rounded-lg bg-[#EEF2F8] hover:bg-[#E2E8F0] text-[#334155] hover:text-[#141D3B] border border-[#CBD5E1] transition-colors cursor-pointer"
                         title="Editar mantenimiento"
                       >
                         <Edit className="w-3 h-3" />
@@ -660,7 +957,7 @@ export const PdvDetail: React.FC = () => {
                   </div>
                 ))}
                 {mantenimientos.length === 0 && (
-                  <div className="text-center py-8 text-neutral-500 text-xs font-medium">
+                  <div className="text-center py-8 text-[#52607A] text-xs font-medium">
                     No registra intervenciones técnicas ni mantenimientos pendientes para este Punto de Venta.
                   </div>
                 )}
@@ -677,12 +974,12 @@ export const PdvDetail: React.FC = () => {
                   value={nuevaNota}
                   onChange={(e) => setNuevaNota(e.target.value)}
                   placeholder="Escribir novedad técnica, mantenimiento o cambio de periférico..."
-                  className="flex-1 bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl px-4 py-2 text-xs text-neutral-200 placeholder-neutral-500 focus:outline-none"
+                  className="flex-1 bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] focus:bg-[#F8FAFC] rounded-xl px-4 py-2 text-xs text-[#141D3B] placeholder-[#64748B] focus:outline-none transition-all"
                 />
                 <button
                   type="submit"
                   disabled={addNotaMutation.isPending || !nuevaNota.trim()}
-                  className="px-4 py-2 rounded-xl bg-white hover:bg-neutral-200 text-black font-bold text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#DD1A2B] hover:bg-[#C41625] active:bg-[#A8121F] text-white font-bold text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-md shadow-[#6EA0FF]/20"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Guardar</span>
@@ -691,18 +988,18 @@ export const PdvDetail: React.FC = () => {
 
               <div className="space-y-2.5">
                 {notas.map((n: any) => (
-                  <div key={n.id} className="p-3.5 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-1">
+                  <div key={n.id} className="p-3.5 rounded-2xl bg-[#EEF2F8]/40 border border-[#CBD5E1] space-y-1">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-white">{n.autor}</span>
-                      <span className="font-mono text-neutral-500">
+                      <span className="font-bold text-[#141D3B]">{n.autor}</span>
+                      <span className="font-mono text-[#52607A]">
                         {new Date(n.created_at).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-xs text-neutral-300 leading-relaxed">{n.nota}</p>
+                    <p className="text-xs text-[#334155] leading-relaxed">{n.nota}</p>
                   </div>
                 ))}
                 {notas.length === 0 && (
-                  <div className="text-center py-8 text-neutral-500 text-xs font-medium">
+                  <div className="text-center py-8 text-[#52607A] text-xs font-medium">
                     Aún no se han agregado notas a la bitácora de este Punto de Venta.
                   </div>
                 )}

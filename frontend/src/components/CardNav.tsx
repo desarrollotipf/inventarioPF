@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ArrowUpRight, ChevronDown, LayoutGrid, X } from 'lucide-react';
 import './CardNav.css';
@@ -34,12 +34,11 @@ export const CardNav: React.FC<CardNavProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const cardsRef = useRef<(HTMLAnchorElement | null)[]>([]);
   const isAnimatingRef = useRef(false);
 
   // Close when location changes
@@ -149,12 +148,16 @@ export const CardNav: React.FC<CardNavProps> = ({
   return (
     <div ref={containerRef} className={`card-nav-wrapper${isOpen ? ' is-open' : ''} ${className}`}>
       <div className="card-nav-container">
-        <nav ref={navRef} className={`card-nav${isOpen ? ' open' : ''}`}>
+        <nav ref={navRef} aria-label="Navegación principal" className={`card-nav${isOpen ? ' open' : ''}`}>
           {/* Top Bar Header */}
           <div className="card-nav-header">
-            <div className="card-nav-logo-area" onClick={() => navigate('/')}>
+            <Link
+              to="/"
+              className="card-nav-logo-area"
+              aria-label="Ir al inicio — Pollo Fiesta S.A. FIA"
+            >
               {logo}
-            </div>
+            </Link>
 
             <div className="card-nav-right-area">
               {rightContent}
@@ -165,18 +168,19 @@ export const CardNav: React.FC<CardNavProps> = ({
                 onClick={toggleMenu}
                 className={`card-nav-toggle-btn${isOpen ? ' is-active' : ''}`}
                 aria-expanded={isOpen}
-                aria-label="Abrir menú de navegación CardNav"
+                aria-controls="card-nav-menu"
+                aria-label={isOpen ? 'Cerrar menú de navegación' : 'Abrir menú de módulos'}
               >
                 {isOpen ? (
                   <>
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4" aria-hidden="true" />
                     <span>Cerrar</span>
                   </>
                 ) : (
                   <>
-                    <LayoutGrid className="w-4 h-4 card-nav-toggle-icon" />
+                    <LayoutGrid className="w-4 h-4 card-nav-toggle-icon" aria-hidden="true" />
                     <span>Módulos</span>
-                    <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                    <ChevronDown className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
                   </>
                 )}
               </button>
@@ -184,7 +188,7 @@ export const CardNav: React.FC<CardNavProps> = ({
           </div>
 
           {/* Expandable CardNav Body with Staggered GSAP Cards */}
-          <div ref={bodyRef} className="card-nav-body">
+          <div id="card-nav-menu" ref={bodyRef} className="card-nav-body">
             <div className="card-nav-grid">
               {items.map((item, idx) => {
                 const Icon = item.icon;
@@ -194,21 +198,18 @@ export const CardNav: React.FC<CardNavProps> = ({
                     : location.pathname.startsWith(item.to);
 
                 return (
-                  <div
+                  <Link
                     key={item.to}
+                    to={item.to}
                     ref={(el) => {
                       cardsRef.current[idx] = el;
                     }}
-                    onClick={() => {
-                      navigate(item.to);
-                      closeMenu();
-                    }}
+                    onClick={() => closeMenu()}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`card-nav-card${isActive ? ' is-active-route' : ''}`}
-                    role="button"
-                    tabIndex={0}
                   >
                     <div className="card-nav-card-top">
-                      <div className="card-nav-card-icon-wrapper">
+                      <div className="card-nav-card-icon-wrapper" aria-hidden="true">
                         {Icon && <Icon className="w-5 h-5" />}
                       </div>
                       {item.badge && (
@@ -219,13 +220,13 @@ export const CardNav: React.FC<CardNavProps> = ({
                     <div className="card-nav-card-info">
                       <div className="card-nav-card-title">
                         <span>{item.label}</span>
-                        <ArrowUpRight className="card-nav-card-arrow" />
+                        <ArrowUpRight className="card-nav-card-arrow" aria-hidden="true" />
                       </div>
                       {item.description && (
                         <p className="card-nav-card-desc">{item.description}</p>
                       )}
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>

@@ -83,6 +83,10 @@ export class InventarioTiService {
     const total = parseInt(countRes.rows[0]?.total || '0', 10);
 
     // Rows
+    params.push(limit);
+    const limitIdx = params.length;
+    params.push(offset);
+    const offsetIdx = params.length;
     const dataSql = `
       SELECT 
         e.*,
@@ -91,7 +95,7 @@ export class InventarioTiService {
       LEFT JOIN sedes s ON e.sede_id = s.id
       WHERE ${whereClause}
       ORDER BY e.id ASC
-      LIMIT ${limit} OFFSET ${offset}
+      LIMIT $${limitIdx} OFFSET $${offsetIdx}
     `;
     const dataRes = await this.db.query(dataSql, params);
 
@@ -134,9 +138,24 @@ export class InventarioTiService {
     const parseMarcaPlaca = (str: string | null) => {
       if (!hasVal(str)) return { marca: null, placa: null };
       const s = String(str).trim();
-      if (s.includes('-')) {
-        const parts = s.split('-');
-        return { marca: parts[0].trim(), placa: parts.slice(1).join('-').trim() };
+      if (s.includes('-') || s.includes('/')) {
+        const parts = s.split(/[-/]/);
+        const p1 = parts[0].trim();
+        const p2 = parts.slice(1).join('-').trim();
+        return {
+          marca: p1 && !/^\d+$/.test(p1) ? p1 : 'Genérico',
+          placa: p2 || (p1 && /^\d+$/.test(p1) ? p1 : null),
+        };
+      }
+      if (/^\d+$/.test(s)) {
+        return { marca: null, placa: s };
+      }
+      const matchSpace = s.match(/^([A-Za-z]{2,}(?:\s+[A-Za-z]+)?)\s+([0-9]{2,})$/);
+      if (matchSpace) {
+        return {
+          marca: matchSpace[1].trim(),
+          placa: matchSpace[2].trim(),
+        };
       }
       return { marca: s, placa: null };
     };
@@ -158,15 +177,17 @@ export class InventarioTiService {
 
     if (hasVal(eq.teclado_placa)) {
       const parsed = parseMarcaPlaca(eq.teclado_placa);
+      const marcaFinal = parsed.marca || 'Estándar';
+      const placaFinal = parsed.placa || 'N/A';
       rawPerifericos.push({
         id: 2,
         tipo: 'Teclado',
         tipo_nombre: 'Teclado USB',
-        marca: parsed.marca || 'Genérico',
-        marca_nombre: parsed.marca || 'Genérico',
-        modelo: parsed.marca ? `Teclado ${parsed.marca}` : 'Teclado Estándar',
-        placa: parsed.placa || (parsed.marca && /^\d+$/.test(parsed.marca) ? parsed.marca : 'N/A'),
-        placa_inventario: parsed.placa || (parsed.marca && /^\d+$/.test(parsed.marca) ? parsed.marca : 'N/A'),
+        marca: marcaFinal,
+        marca_nombre: marcaFinal,
+        modelo: marcaFinal !== 'Estándar' ? `Teclado ${marcaFinal}` : 'Teclado USB Estándar',
+        placa: placaFinal,
+        placa_inventario: placaFinal,
         serial: 'N/A',
         serial_fabricante: 'N/A',
       });
@@ -174,15 +195,17 @@ export class InventarioTiService {
 
     if (hasVal(eq.mouse_placa)) {
       const parsed = parseMarcaPlaca(eq.mouse_placa);
+      const marcaFinal = parsed.marca || 'Estándar';
+      const placaFinal = parsed.placa || 'N/A';
       rawPerifericos.push({
         id: 3,
         tipo: 'Mouse',
         tipo_nombre: 'Mouse Óptico',
-        marca: parsed.marca || 'Genérico',
-        marca_nombre: parsed.marca || 'Genérico',
-        modelo: parsed.marca ? `Mouse ${parsed.marca}` : 'Mouse Óptico USB',
-        placa: parsed.placa || (parsed.marca && /^\d+$/.test(parsed.marca) ? parsed.marca : 'N/A'),
-        placa_inventario: parsed.placa || (parsed.marca && /^\d+$/.test(parsed.marca) ? parsed.marca : 'N/A'),
+        marca: marcaFinal,
+        marca_nombre: marcaFinal,
+        modelo: marcaFinal !== 'Estándar' ? `Mouse ${marcaFinal}` : 'Mouse Óptico USB',
+        placa: placaFinal,
+        placa_inventario: placaFinal,
         serial: 'N/A',
         serial_fabricante: 'N/A',
       });
@@ -299,37 +322,56 @@ export class InventarioTiService {
     // Notas de Bitácora
     const notasRes = await this.db.query(`
       SELECT * FROM bitacora_notas 
-      WHERE origen = 'SEDES' AND registro_id = $1 
+      WHERE origen IN ('SEDE', 'SEDES') AND registro_id = $1 
       ORDER BY created_at DESC
     `, [id]);
 
     // Historial de Mantenimientos
     const mantenimientosRes = await this.db.query(`
       SELECT * FROM mantenimientos 
-      WHERE origen = 'SEDES' AND registro_id = $1 
+      WHERE origen IN ('SEDE', 'SEDES') AND registro_id = $1 
       ORDER BY created_at DESC
     `, [id]);
 
     return {
       equipo: {
+        ...eq,
         id: eq.id,
         nombre_computo: eq.nombre_computo,
         tipo_equipo: eq.tipo_equipo,
         marca: eq.marca || 'Genérica/OEM',
         modelo: eq.modelo_computo,
+        modelo_computo: eq.modelo_computo,
         placa_inventario: eq.placa_inventario,
         placa_sistemas: eq.placa_sistemas,
+        serial_computo: eq.serial_computo,
         serial_fabricante: eq.serial_computo,
         estado: eq.estado_equipo,
+        estado_equipo: eq.estado_equipo,
         usuario_asignado: eq.usuario_asignado,
         area_proceso: eq.proceso_oficina,
+        proceso_oficina: eq.proceso_oficina,
         sede: eq.ubicacion_fisica,
+        ubicacion_fisica: eq.ubicacion_fisica,
         sede_ciudad: eq.sede_ciudad,
         foto_url: eq.foto_url,
         fecha_creacion: eq.created_at,
+        procesador: eq.procesador,
+        ram_tipo: eq.ram_tipo,
+        ram_capacidad: eq.ram_capacidad,
+        disco_tipo: eq.disco_tipo,
+        disco_capacidad: eq.disco_capacidad,
+        id_anydesk: eq.id_anydesk,
+        sistema_operativo: eq.sistema_operativo,
+        software_base: eq.software_base,
+        accesorios: eq.accesorios,
         especificaciones: {
           procesador: eq.procesador,
+          ram_tipo: eq.ram_tipo,
+          ram_capacidad: eq.ram_capacidad,
           ram: `${eq.ram_tipo || ''} ${eq.ram_capacidad || ''}`.trim(),
+          disco_tipo: eq.disco_tipo,
+          disco_capacidad: eq.disco_capacidad,
           disco: `${eq.disco_tipo || ''} ${eq.disco_capacidad || ''}`.trim(),
           anydesk_id: eq.id_anydesk,
           so: eq.sistema_operativo,
@@ -502,8 +544,8 @@ export class InventarioTiService {
   }
 
   async deleteEquipo(id: number) {
-    await this.db.query(`DELETE FROM bitacora_notas WHERE origen = 'SEDE' AND registro_id = $1;`, [id]);
-    await this.db.query(`DELETE FROM mantenimientos WHERE origen = 'SEDE' AND registro_id = $1;`, [id]);
+    await this.db.query(`DELETE FROM bitacora_notas WHERE origen IN ('SEDE', 'SEDES') AND registro_id = $1;`, [id]);
+    await this.db.query(`DELETE FROM mantenimientos WHERE origen IN ('SEDE', 'SEDES') AND registro_id = $1;`, [id]);
     const res = await this.db.query(`DELETE FROM inventario_sedes WHERE id = $1 RETURNING id;`, [id]);
     if (res.rows.length === 0) {
       throw new NotFoundException(`Equipo ID ${id} no encontrado`);

@@ -23,7 +23,10 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('inventarios_token');
       localStorage.removeItem('inventarios_user');
-      if (window.location.pathname !== '/login') {
+      if (
+        window.location.pathname !== '/login' &&
+        !window.location.pathname.startsWith('/solicitudes')
+      ) {
         window.location.href = '/login';
       }
     }

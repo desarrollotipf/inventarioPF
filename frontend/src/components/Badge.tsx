@@ -8,13 +8,13 @@ interface BadgeProps {
 
 export const Badge: React.FC<BadgeProps> = ({ variant = 'default', children, className = '' }) => {
   const styles = {
-    default: 'bg-neutral-900 text-neutral-300 border-neutral-700',
-    success: 'bg-white text-black border-white font-bold',
-    warning: 'bg-neutral-800 text-neutral-200 border-neutral-600 font-semibold',
-    danger: 'bg-neutral-950 text-white border-neutral-400 font-bold',
-    info: 'bg-neutral-900 text-neutral-300 border-neutral-700',
-    purple: 'bg-neutral-900 text-neutral-200 border-neutral-600',
-    cyan: 'bg-neutral-800 text-white border-neutral-600',
+    default: 'bg-[#EEF2F8] text-[#141D3B] border-[#CBD5E1]',
+    success: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0] font-bold',
+    warning: 'bg-[#FEF9C3] text-[#92400E] border-[#FDE047] font-semibold',
+    danger: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] font-bold',
+    info: 'bg-[#EFF6FF] text-[#1E3A8A] border-[#BFDBFE] font-bold',
+    purple: 'bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]',
+    cyan: 'bg-[#ECFEFF] text-[#0E7490] border-[#A5F3FC]',
   };
 
   return (

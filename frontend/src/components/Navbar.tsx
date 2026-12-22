@@ -8,16 +8,21 @@ import {
   Video,
   Wrench,
   FileSpreadsheet,
-  ShieldCheck,
   Search,
   X,
+  Headset,
+  ClipboardPlus,
+  LogOut,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { useAuthStore } from '../store/authStore';
 import { CardNav, CardNavItem } from './CardNav';
 import { GlobalSearchDropdown, GlobalSearchResults } from './GlobalSearchDropdown';
+import { BrandLogo } from './BrandLogo';
 
 export const Navbar: React.FC = () => {
   const navigate = useNavigate();
+  const { user, logout } = useAuthStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -64,9 +69,16 @@ export const Navbar: React.FC = () => {
       to: '/',
       label: 'Dashboard',
       badge: 'Métricas TI',
-      description: 'Consola unificada con KPIs, distribución de equipos y estados en tiempo real.',
+      description: 'Consola unificada con KPIs, mesa de ayuda, distribución de equipos y estados.',
       icon: LayoutDashboard,
       exact: true,
+    },
+    {
+      to: '/mesa-ayuda',
+      label: 'Mesa de Ayuda',
+      badge: 'Soporte & Tickets',
+      description: 'Gestión de solicitudes, asignación a técnicos y línea de vida por ticket.',
+      icon: Headset,
     },
     {
       to: '/inventario-ti',
@@ -103,6 +115,13 @@ export const Navbar: React.FC = () => {
       description: 'Carga masiva por archivo Excel y descarga de inventarios consolidados.',
       icon: FileSpreadsheet,
     },
+    {
+      to: '/solicitudes',
+      label: 'Portal Solicitudes',
+      badge: 'Autoservicio',
+      description: 'Portal público para radicar solicitudes y consultar su línea de vida.',
+      icon: ClipboardPlus,
+    },
   ];
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -120,29 +139,27 @@ export const Navbar: React.FC = () => {
   };
 
   const logoNode = (
-    <div className="flex items-center gap-3 shrink-0 cursor-pointer">
-      <div className="w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center font-black shadow-md ring-1 ring-white/40">
-        <ShieldCheck className="w-5 h-5 text-black" />
-      </div>
-      <div>
-        <span className="text-sm sm:text-base font-black tracking-tight text-white uppercase">
-          Inventario Pollo Fiesta
-        </span>
-      </div>
-    </div>
+    <BrandLogo
+      size="sm"
+      showText
+      title="FIA • Sistemas TI"
+      subtitle="Pollo Fiesta S.A."
+    />
   );
 
   const rightContent = (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2 sm:gap-3">
       {/* Global Unified Search Input with Multi-List Dropdown */}
       <form
         ref={searchContainerRef}
         onSubmit={handleSearchSubmit}
-        className="relative w-48 sm:w-64 md:w-80 lg:w-96"
+        role="search"
+        aria-label="Búsqueda global del sistema"
+        className="relative w-28 sm:w-52 md:w-64 lg:w-80"
       >
-        <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-3.5 h-3.5 text-[#52607A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
         <input
-          type="text"
+          type="search"
           value={searchQuery}
           onChange={(e) => {
             setSearchQuery(e.target.value);
@@ -158,16 +175,18 @@ export const Navbar: React.FC = () => {
               setIsDropdownOpen(false);
             }
           }}
-          placeholder="Buscar en Sedes, PDVs, CCTV o Mantenimientos..."
-          className="w-full bg-neutral-950 border border-neutral-800 focus:border-white rounded-xl pl-9 pr-8 py-2 text-xs text-neutral-200 placeholder-neutral-500 focus:outline-none transition-all shadow-inner"
+          aria-label="Buscar en Tickets, Sedes, PDVs y CCTV"
+          placeholder="Buscar Tickets, Sedes, PDVs..."
+          className="w-full min-h-[36px] bg-[#FFFFFF] border border-[#CBD5E1] focus:border-[#1E2956] focus:bg-[#F8FAFC] rounded-xl pl-8 pr-8 py-1.5 text-xs text-[#141D3B] placeholder-[#52607A] focus:outline-none transition-colors"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={handleClearSearch}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-neutral-400 hover:text-white hover:bg-neutral-800 cursor-pointer"
+            aria-label="Limpiar búsqueda"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-[#52607A] hover:text-[#141D3B] hover:bg-[#EEF2F8] cursor-pointer"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3 h-3" aria-hidden="true" />
           </button>
         )}
 
@@ -180,6 +199,29 @@ export const Navbar: React.FC = () => {
           onClose={() => setIsDropdownOpen(false)}
         />
       </form>
+
+      {user && (
+        <div className="flex items-center gap-2 pl-2 border-l border-[#CBD5E1]">
+          <div className="hidden lg:block text-right">
+            <p className="text-[11px] font-bold text-[#141D3B] leading-tight">
+              {user.nombre_completo || (user as any).nombre}
+            </p>
+            <p className="text-[10px] font-bold text-[#DD1A2B] uppercase">{user.rol}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate('/login');
+            }}
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            className="min-w-[36px] min-h-[36px] p-2 rounded-xl bg-[#EEF2F8] hover:bg-[#DD1A2B] border border-[#CBD5E1] hover:border-[#DD1A2B] text-[#334155] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </div>
   );
 

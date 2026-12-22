@@ -4,7 +4,18 @@ export interface User {
   id: number;
   correo: string;
   nombre_completo: string;
-  rol: 'ADMIN' | 'TECNICO' | 'AUDITOR';
+  rol: 'ADMIN' | 'TECNICO' | 'AUDITOR' | 'SOLICITANTE';
+  acceso_completo?: boolean;
+  portal_rol?: string | null;
+  area?: string | null;
+}
+
+export function hasFullSuiteAccess(user?: User | null): boolean {
+  if (!user) return false;
+  if (typeof user.acceso_completo === 'boolean') {
+    return user.acceso_completo;
+  }
+  return user.rol === 'ADMIN' || user.rol === 'TECNICO';
 }
 
 interface AuthState {
