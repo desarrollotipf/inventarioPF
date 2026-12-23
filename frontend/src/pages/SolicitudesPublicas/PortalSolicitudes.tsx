@@ -43,8 +43,7 @@ import { TicketTimeline } from '../../components/Tickets/TicketTimeline';
 
 const isRealEmail = (val?: string | null): boolean => {
   if (!val) return false;
-  const clean = val.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) && !clean.endsWith('@pollofiesta.com');
+  return /^[^\s@]+@pollo-fiesta\.com$/i.test(val.trim());
 };
 
 export const PortalSolicitudes: React.FC = () => {
@@ -298,6 +297,12 @@ export const PortalSolicitudes: React.FC = () => {
   const handleSubmitSolicitud = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+
+    const correoClean = solicitanteCorreo.trim();
+    if (!isRealEmail(correoClean)) {
+      setFormError('Solo se admiten correos corporativos con dominio @pollo-fiesta.com.');
+      return;
+    }
 
     const placaClean = placaEquipo.trim();
     const anydeskClean = anydeskId.trim();
@@ -692,16 +697,18 @@ export const PortalSolicitudes: React.FC = () => {
                       <input
                         type="email"
                         required
+                        pattern="^[^\s@]+@pollo-fiesta\.com$"
+                        title="Solo se admiten correos corporativos con dominio @pollo-fiesta.com"
                         value={solicitanteCorreo}
                         onChange={(e) => {
                           touchedFieldsRef.current.correo = true;
                           setSolicitanteCorreo(e.target.value);
                         }}
-                        placeholder="usuario@pollofiesta.com"
+                        placeholder="usuario@pollo-fiesta.com"
                         className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] rounded-xl px-3.5 py-2.5 text-xs text-[#141D3B] placeholder-[#64748B] focus:outline-none"
                       />
                       <p className="text-[11px] text-[#52607A] mt-1">
-                        Recibirás notificaciones automáticas en cada cambio de estado.
+                        Solo se admiten correos corporativos @pollo-fiesta.com. Recibirás notificaciones en cada cambio de estado.
                       </p>
                     </div>
                     <div>

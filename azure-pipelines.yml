@@ -1,0 +1,149 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  # Opcional: centraliza estas variables en un Variable Group en Azure DevOps (Pipelines > Library)
+  # - group: inventario-ti-prod
+
+  nodeVersion: '20.x'
+
+  # Service Connection de Azure Resource Manager en Azure DevOps
+  azureServiceConnection: 'your-azure-service-connection'
+
+  # Nombres de los Azure App Services (Linux - Node 20 LTS)
+  backendAppName: 'your-backend-app-service-name'
+  frontendAppName: 'your-frontend-app-service-name'
+
+  # Variables en tiempo de build para Vite (Frontend)
+  VITE_API_URL: 'https://your-backend-app.azurewebsites.net/api'
+  VITE_PORTAL_FIA_API_URL: 'https://your-portal-fia-api.azurewebsites.net'
+  VITE_PORTAL_FIA_URL: 'https://your-portal-fia-url'
+
+stages:
+  - stage: Build
+    displayName: 'Build Backend & Frontend'
+    jobs:
+      - job: BuildBackend
+        displayName: 'Build Backend (NestJS)'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Use Node.js $(nodeVersion)'
+            inputs:
+              versionSpec: '$(nodeVersion)'
+
+          - script: |
+              npm ci
+              npm run build
+              npm prune --omit=dev
+            workingDirectory: '$(Build.SourcesDirectory)/backend'
+            displayName: 'Install, build and prune devDependencies'
+
+          - script: |
+              STAGE_DIR="$(Build.ArtifactStagingDirectory)/backend-stage"
+              mkdir -p "$STAGE_DIR"
+              cp -R backend/dist "$STAGE_DIR/dist"
+              cp backend/package.json "$STAGE_DIR/package.json"
+              cp backend/package-lock.json "$STAGE_DIR/package-lock.json"
+              cp -R backend/node_modules "$STAGE_DIR/node_modules"
+            workingDirectory: '$(Build.SourcesDirectory)'
+            displayName: 'Stage clean backend artifact (sin .env ni src)'
+
+          - task: ArchiveFiles@2
+            displayName: 'Archive backend artifact'
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/backend-stage'
+              includeRootFolder: false
+              archiveType: 'zip'
+              archiveFile: '$(Build.ArtifactStagingDirectory)/backend.zip'
+              replaceExistingArchive: true
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish backend-drop'
+            inputs:
+              PathtoPublish: '$(Build.ArtifactStagingDirectory)/backend.zip'
+              ArtifactName: 'backend-drop'
+              publishLocation: 'Container'
+
+      - job: BuildFrontend
+        displayName: 'Build Frontend (React + Vite)'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Use Node.js $(nodeVersion)'
+            inputs:
+              versionSpec: '$(nodeVersion)'
+
+          - script: |
+              npm ci
+              npm run build
+            workingDirectory: '$(Build.SourcesDirectory)/frontend'
+            displayName: 'Install and build Vite bundle'
+            env:
+              VITE_API_URL: $(VITE_API_URL)
+              VITE_PORTAL_FIA_API_URL: $(VITE_PORTAL_FIA_API_URL)
+              VITE_PORTAL_FIA_URL: $(VITE_PORTAL_FIA_URL)
+
+          - task: ArchiveFiles@2
+            displayName: 'Archive frontend artifact'
+            inputs:
+              rootFolderOrFile: '$(Build.SourcesDirectory)/frontend/dist'
+              includeRootFolder: false
+              archiveType: 'zip'
+              archiveFile: '$(Build.ArtifactStagingDirectory)/frontend.zip'
+              replaceExistingArchive: true
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish frontend-drop'
+            inputs:
+              PathtoPublish: '$(Build.ArtifactStagingDirectory)/frontend.zip'
+              ArtifactName: 'frontend-drop'
+              publishLocation: 'Container'
+
+  - stage: Deploy
+    displayName: 'Deploy to Azure App Service'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployBackend
+        displayName: 'Deploy Backend App Service'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: 'backend-drop'
+
+                - task: AzureWebApp@1
+                  displayName: 'Deploy Backend to Azure App Service (Linux)'
+                  inputs:
+                    azureSubscription: '$(azureServiceConnection)'
+                    appType: 'webAppLinux'
+                    appName: '$(backendAppName)'
+                    runtimeStack: 'NODE|20-lts'
+                    package: '$(Pipeline.Workspace)/backend-drop/backend.zip'
+                    startUpCommand: 'node dist/main.js'
+
+      - deployment: DeployFrontend
+        displayName: 'Deploy Frontend App Service'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: 'frontend-drop'
+
+                - task: AzureWebApp@1
+                  displayName: 'Deploy Frontend to Azure App Service (Linux)'
+                  inputs:
+                    azureSubscription: '$(azureServiceConnection)'
+                    appType: 'webAppLinux'
+                    appName: '$(frontendAppName)'
+                    runtimeStack: 'NODE|20-lts'
+                    package: '$(Pipeline.Workspace)/frontend-drop/frontend.zip'
+                    startUpCommand: 'pm2 serve /home/site/wwwroot --no-daemon --spa'

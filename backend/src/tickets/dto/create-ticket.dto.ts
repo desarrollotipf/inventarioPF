@@ -6,12 +6,17 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { TicketCategoria, TicketPrioridad } from '../tickets.constants';
+import {
+  CORPORATE_EMAIL_REGEX,
+  TicketCategoria,
+  TicketPrioridad,
+} from '../tickets.constants';
 
 export class BaseCreateTicketDto {
   @IsString()
@@ -74,6 +79,9 @@ export class BaseCreateTicketDto {
 
 export class CreatePublicTicketDto extends BaseCreateTicketDto {
   @IsEmail({}, { message: 'Ingresa un correo válido para recibir notificaciones del estado de tu ticket' })
+  @Matches(CORPORATE_EMAIL_REGEX, {
+    message: 'Solo se admiten correos corporativos con dominio @pollo-fiesta.com',
+  })
   @MaxLength(150)
   solicitante_correo: string;
 }
@@ -82,6 +90,9 @@ export class CreateInternalTicketDto extends BaseCreateTicketDto {
   @IsOptional()
   @ValidateIf((_, val) => val !== '' && val !== null && val !== undefined)
   @IsEmail({}, { message: 'El correo electrónico del solicitante no es válido' })
+  @Matches(CORPORATE_EMAIL_REGEX, {
+    message: 'Solo se admiten correos corporativos con dominio @pollo-fiesta.com',
+  })
   @MaxLength(150)
   solicitante_correo?: string;
 

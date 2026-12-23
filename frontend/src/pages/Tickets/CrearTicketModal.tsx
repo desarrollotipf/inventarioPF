@@ -56,6 +56,11 @@ export const CrearTicketModal: React.FC<CrearTicketModalProps> = ({ onClose, onC
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    const correoClean = solicitanteCorreo.trim();
+    if (correoClean && !/^[^\s@]+@pollo-fiesta\.com$/i.test(correoClean)) {
+      setErrorMsg('Solo se admiten correos corporativos con dominio @pollo-fiesta.com.');
+      return;
+    }
     let origenActivo: 'SEDE' | 'PDV' | undefined;
     let activoId: number | undefined;
     if (activoSeleccionado) {
@@ -144,7 +149,7 @@ export const CrearTicketModal: React.FC<CrearTicketModalProps> = ({ onClose, onC
                 type="email"
                 value={solicitanteCorreo}
                 onChange={(e) => setSolicitanteCorreo(e.target.value)}
-                placeholder="correo@pollofiesta.com"
+                placeholder="usuario@pollo-fiesta.com"
                 className="w-full bg-[#EEF2F8] border border-[#CBD5E1] focus:border-[#1D4ED8] rounded-xl px-3 py-2 text-xs text-[#141D3B] focus:outline-none"
               />
             </div>

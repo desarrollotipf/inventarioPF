@@ -7,6 +7,7 @@ export interface FilterEquiposDto {
   proceso?: string;
   tipo_equipo?: string;
   estado?: string;
+  disco?: string;
   search?: string;
   page?: number;
   limit?: number;
@@ -53,6 +54,11 @@ export class InventarioTiService {
     if (filters.estado) {
       params.push(`%${filters.estado}%`);
       whereConditions.push(`e.estado_equipo ILIKE $${params.length}`);
+    }
+
+    if (filters.disco) {
+      params.push(`%${filters.disco}%`);
+      whereConditions.push(`e.disco_tipo ILIKE $${params.length}`);
     }
 
     if (filters.search) {

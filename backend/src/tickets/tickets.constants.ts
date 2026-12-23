@@ -48,6 +48,9 @@ export enum TicketEventoTipo {
   NOTIFICACION_ESTADO = 'NOTIFICACION_ESTADO',
 }
 
+export const ALLOWED_TICKET_EMAIL_DOMAIN = '@pollo-fiesta.com';
+export const CORPORATE_EMAIL_REGEX = /^[^\s@]+@pollo-fiesta\.com$/i;
+
 export const TICKET_ESTADO_LABEL: Record<TicketEstado, string> = {
   [TicketEstado.NUEVO]: 'Nuevo (Radicado)',
   [TicketEstado.ASIGNADO]: 'Asignado a Técnico',

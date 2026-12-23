@@ -27,6 +27,7 @@ import {
   PrioridadTicketBadge,
   formatDuracionEntre,
   formatFechaHora,
+  getSlaInfo,
 } from '../../components/Tickets/TicketBadges';
 import { TicketTimeline } from '../../components/Tickets/TicketTimeline';
 
@@ -144,15 +145,22 @@ export const TicketDetail: React.FC = () => {
   });
 
   const gestionMutation = useMutation({
-    mutationFn: () =>
-      ticketsApi.updateGestion(ticketId, {
+    mutationFn: () => {
+      const correoActual = (data?.ticket?.solicitante_correo || '').trim();
+      const correoNuevo = solicitanteCorreo.trim();
+      const correoChanged = correoNuevo !== correoActual;
+      if (correoChanged && correoNuevo && !/^[^\s@]+@pollo-fiesta\.com$/i.test(correoNuevo)) {
+        throw new Error('Solo se admiten correos corporativos con dominio @pollo-fiesta.com.');
+      }
+      return ticketsApi.updateGestion(ticketId, {
         estado,
         prioridad,
         tecnico_asignado_id: tecnicoId ? Number(tecnicoId) : null,
         solucion_aplicada: solucion,
-        solicitante_correo: solicitanteCorreo.trim() || null,
+        ...(correoChanged ? { solicitante_correo: correoNuevo || null } : {}),
         registrar_mantenimiento: registrarMant,
-      }),
+      });
+    },
     onSuccess: (res) => {
       const prev = data?.ticket?.estado;
       setGestionError(null);
@@ -161,7 +169,7 @@ export const TicketDetail: React.FC = () => {
       showNotificationFeedback(res, prev);
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.message;
+      const msg = err.response?.data?.message || err.message;
       setGestionError(Array.isArray(msg) ? msg.join(', ') : msg || 'Error al guardar la gestión.');
     },
   });
@@ -217,6 +225,7 @@ export const TicketDetail: React.FC = () => {
   }
 
   const { ticket, mensajes, eventos } = data;
+  const sla = getSlaInfo(ticket.created_at, ticket.prioridad, ticket.estado);
   const hasActivo = Boolean(ticket.origen_activo && ticket.activo_id);
   const primeraRespuesta = formatDuracionEntre(ticket.created_at, ticket.fecha_primera_respuesta);
   const tiempoResolucion = formatDuracionEntre(ticket.created_at, ticket.fecha_resolucion);
@@ -509,14 +518,35 @@ export const TicketDetail: React.FC = () => {
 
                 {/* Métricas de Tiempo y SLA */}
                 <section className="space-y-3 pt-2 border-t border-[#E2E8F0]">
-                  <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#52607A]">
-                    Tiempos de Atención y SLA
-                  </h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#52607A]">
+                      Tiempos de Atención y SLA
+                    </h2>
+                    <span
+                      className={`text-[11px] font-bold ${
+                        sla.vencido ? 'text-[#B91C1C]' : 'text-[#047857]'
+                      }`}
+                    >
+                      {sla.label}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-[#F4F6FB] border border-[#E2E8F0]">
-                      <p className="text-[10px] font-bold uppercase text-[#52607A]">Radicación</p>
+                      <p className="text-[10px] font-bold uppercase text-[#52607A]">Creación</p>
                       <p className="font-bold text-[#141D3B] mt-1 tabular-nums">
-                        {formatFechaHora(ticket.created_at)}
+                        {sla.creadoFormatted}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#F4F6FB] border border-[#E2E8F0]">
+                      <p className="text-[10px] font-bold uppercase text-[#52607A]">
+                        Respuesta Esperada ({sla.horasSla}h)
+                      </p>
+                      <p
+                        className={`font-bold mt-1 tabular-nums ${
+                          sla.vencido ? 'text-[#B91C1C]' : 'text-[#141D3B]'
+                        }`}
+                      >
+                        {sla.respuestaEsperadaFormatted}
                       </p>
                     </div>
                     <div className="p-3 rounded-xl bg-[#F4F6FB] border border-[#E2E8F0]">
@@ -653,12 +683,12 @@ export const TicketDetail: React.FC = () => {
                   value={solicitanteCorreo}
                   onChange={(e) => setSolicitanteCorreo(e.target.value)}
                   disabled={!canManage}
-                  placeholder="usuario@pollofiesta.com"
+                  placeholder="usuario@pollo-fiesta.com"
                   className="w-full bg-[#F4F6FB] border border-[#CBD5E1] rounded-lg px-3 py-2 text-xs text-[#141D3B] placeholder-[#52607A] disabled:opacity-60"
                 />
-                {(!solicitanteCorreo.trim() || DEMO_EMAILS.has(solicitanteCorreo.trim().toLowerCase())) && (
+                {(!solicitanteCorreo.trim() || !/^[^\s@]+@pollo-fiesta\.com$/i.test(solicitanteCorreo.trim())) && (
                   <p className="text-[10px] text-[#92400E] mt-1">
-                    Ingresa un correo real para que el solicitante reciba alertas por email.
+                    Solo se admiten correos corporativos @pollo-fiesta.com para notificaciones.
                   </p>
                 )}
               </div>

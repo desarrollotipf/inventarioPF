@@ -179,15 +179,30 @@ export function getSlaInfo(createdAt: string, prioridad: TicketPrioridad | strin
     BAJA: 24,
   };
   const horasSla = slaMap[prioridad] ?? 8;
+  const createdTime = new Date(createdAt).getTime();
+  const creadoFormatted = formatFechaHora(createdAt);
+  const respuestaEsperadaFormatted = Number.isNaN(createdTime)
+    ? '—'
+    : formatFechaHora(new Date(createdTime + horasSla * 3600000).toISOString());
+
   const cerrados = ['RESUELTO', 'CERRADO', 'CANCELADO'];
   if (cerrados.includes(estado)) {
-    return { label: `SLA ${horasSla}h`, vencido: false };
+    return {
+      label: `SLA ${horasSla}h`,
+      vencido: false,
+      horasSla,
+      creadoFormatted,
+      respuestaEsperadaFormatted,
+    };
   }
-  const elapsedHours = (Date.now() - new Date(createdAt).getTime()) / 3600000;
+  const elapsedHours = (Date.now() - createdTime) / 3600000;
   const vencido = elapsedHours > horasSla;
   return {
     label: vencido ? `SLA vencido (+${Math.floor(elapsedHours - horasSla)}h)` : `SLA ${horasSla}h`,
     vencido,
+    horasSla,
+    creadoFormatted,
+    respuestaEsperadaFormatted,
   };
 }
 

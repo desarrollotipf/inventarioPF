@@ -73,7 +73,15 @@ export const TiList: React.FC = () => {
   const [sede, setSede] = useState('');
   const [proceso, setProceso] = useState('');
   const [estado, setEstado] = useState('');
+  const [disco, setDisco] = useState(searchParams.get('disco') || '');
   const [debouncedSearch, setDebouncedSearch] = useState(search);
+
+  useEffect(() => {
+    const d = searchParams.get('disco');
+    if (d !== null) {
+      setDisco(d);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -114,13 +122,14 @@ export const TiList: React.FC = () => {
     setSede('');
     setProceso('');
     setEstado('');
+    setDisco('');
     setPage(1);
   };
 
-  const hasActiveFilters = Boolean(search || tipoEquipo || sede || proceso || estado);
+  const hasActiveFilters = Boolean(search || tipoEquipo || sede || proceso || estado || disco);
 
   const { data: response, isLoading } = useQuery({
-    queryKey: ['tiEquipos', debouncedSearch, tipoEquipo, sede, proceso, estado, page, pageSize],
+    queryKey: ['tiEquipos', debouncedSearch, tipoEquipo, sede, proceso, estado, disco, page, pageSize],
     queryFn: async () => {
       const res = await api.get('/inventario-ti/equipos', {
         params: {
@@ -129,6 +138,7 @@ export const TiList: React.FC = () => {
           sede: sede || undefined,
           proceso: proceso || undefined,
           estado: estado || undefined,
+          disco: disco || undefined,
           page,
           limit: pageSize,
         },
@@ -434,10 +444,23 @@ export const TiList: React.FC = () => {
 
         {/* Quick Filter Reset and Result stats */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#CBD5E1] text-xs">
-          <div className="flex items-center gap-2 text-[#334155]">
+          <div className="flex flex-wrap items-center gap-2 text-[#334155]">
             <span>Resultados: <strong className="text-[#141D3B]">{meta.total}</strong> estaciones</span>
             {hasActiveFilters && (
               <span className="text-[#1D4ED8] font-semibold">• Filtros activos</span>
+            )}
+            {disco && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDisco('');
+                  setPage(1);
+                }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-bold cursor-pointer"
+              >
+                <span>Disco: {disco}</span>
+                <span aria-hidden="true">×</span>
+              </button>
             )}
           </div>
 

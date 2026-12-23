@@ -59,7 +59,32 @@ export const PdvList: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
-  const [filterType, setFilterType] = useState<'all' | 'cctv' | 'anydesk' | 'bascula'>('all');
+  const initialFilter = searchParams.get('filter');
+  const [filterType, setFilterType] = useState<
+    'all' | 'cctv' | 'anydesk' | 'bascula' | 'impresora' | 'cajon'
+  >(
+    initialFilter === 'cctv' ||
+      initialFilter === 'anydesk' ||
+      initialFilter === 'bascula' ||
+      initialFilter === 'impresora' ||
+      initialFilter === 'cajon'
+      ? initialFilter
+      : 'all',
+  );
+
+  useEffect(() => {
+    const f = searchParams.get('filter');
+    if (
+      f === 'all' ||
+      f === 'cctv' ||
+      f === 'anydesk' ||
+      f === 'bascula' ||
+      f === 'impresora' ||
+      f === 'cajon'
+    ) {
+      setFilterType(f);
+    }
+  }, [searchParams]);
   const [copiedAnydesk, setCopiedAnydesk] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingPdv, setEditingPdv] = useState<any | null>(null);
@@ -103,6 +128,8 @@ export const PdvList: React.FC = () => {
     if (filterType === 'cctv') return pdv.dvr && pdv.dvr !== 'N/A';
     if (filterType === 'anydesk') return pdv.anydesk && pdv.anydesk !== 'N/A';
     if (filterType === 'bascula') return pdv.bascula_peso && pdv.bascula_peso !== 'N/A';
+    if (filterType === 'impresora') return pdv.impresora && pdv.impresora !== 'N/A';
+    if (filterType === 'cajon') return pdv.cajon_monedero && pdv.cajon_monedero !== 'N/A';
     return true;
   });
 
@@ -269,6 +296,18 @@ export const PdvList: React.FC = () => {
             <Scale className="w-3.5 h-3.5" />
             <span>Con Báscula ({basculaCount})</span>
           </button>
+          {(filterType === 'impresora' || filterType === 'cajon') && (
+            <button
+              type="button"
+              onClick={() => setFilterType('all')}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>
+                {filterType === 'impresora' ? 'Con Impresora POS' : 'Con Cajón Monedero'}
+              </span>
+              <span aria-hidden="true">×</span>
+            </button>
+          )}
         </div>
       </div>
 

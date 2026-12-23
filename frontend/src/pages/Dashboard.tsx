@@ -163,6 +163,8 @@ export const Dashboard: React.FC = () => {
           description="Puestos de cómputo activos"
           icon={Laptop}
           trend={{ value: 100, isPositive: true }}
+          onClick={() => navigate('/inventario-ti')}
+          ariaLabel="Ver estaciones en Sedes TI"
         />
         <StatCard
           title="Puntos de Venta (PDV)"
@@ -170,6 +172,8 @@ export const Dashboard: React.FC = () => {
           description="Tiendas con caja POS"
           icon={Store}
           trend={{ value: 100, isPositive: true }}
+          onClick={() => navigate('/pdv')}
+          ariaLabel="Ver Puntos de Venta (PDV)"
         />
         <StatCard
           title="Circuito CCTV en PDV"
@@ -177,6 +181,8 @@ export const Dashboard: React.FC = () => {
           description="Tiendas con DVR Dahua activo"
           icon={Video}
           trend={{ value: dvrPct, isPositive: dvrPct >= 50 }}
+          onClick={() => navigate('/cctv')}
+          ariaLabel="Ver circuitos CCTV en PDV"
         />
         <StatCard
           title="Almacenamiento Rápido"
@@ -184,12 +190,18 @@ export const Dashboard: React.FC = () => {
           description={`${ssdCount} de ${totalDiscosKpi} equipos con SSD`}
           icon={HardDrive}
           trend={{ value: Math.round(ssdPct), isPositive: ssdPct >= 50 }}
+          onClick={() => navigate('/inventario-ti?disco=SSD')}
+          ariaLabel="Ver equipos con almacenamiento SSD en Sedes TI"
         />
       </section>
 
       {/* Secondary POS Dotación Metrics */}
       <section aria-label="Dotación de puntos de venta" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/pdv?filter=impresora')}
+          className="text-left p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+        >
           <div className="p-2.5 rounded-xl bg-[#EEF2F8] border border-[#CBD5E1] text-[#1E2956]" aria-hidden="true">
             <Printer className="w-5 h-5" />
           </div>
@@ -197,9 +209,13 @@ export const Dashboard: React.FC = () => {
             <p className="text-xs text-[#334155] font-medium truncate">Impresoras POS</p>
             <p className="text-lg font-black text-[#141D3B] tabular-nums">{Number(pdvStats.pdvs_con_impresora ?? 0)} Tiendas</p>
           </div>
-        </div>
+        </button>
 
-        <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/pdv?filter=bascula')}
+          className="text-left p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+        >
           <div className="p-2.5 rounded-xl bg-[#EEF2F8] border border-[#CBD5E1] text-[#1E2956]" aria-hidden="true">
             <Scale className="w-5 h-5" />
           </div>
@@ -207,9 +223,13 @@ export const Dashboard: React.FC = () => {
             <p className="text-xs text-[#334155] font-medium truncate">Básculas de Pesaje</p>
             <p className="text-lg font-black text-[#141D3B] tabular-nums">{Number(pdvStats.pdvs_con_bascula ?? 0)} Tiendas</p>
           </div>
-        </div>
+        </button>
 
-        <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/pdv?filter=cajon')}
+          className="text-left p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+        >
           <div className="p-2.5 rounded-xl bg-[#EEF2F8] border border-[#CBD5E1] text-[#1E2956]" aria-hidden="true">
             <DollarSign className="w-5 h-5" />
           </div>
@@ -217,9 +237,13 @@ export const Dashboard: React.FC = () => {
             <p className="text-xs text-[#334155] font-medium truncate">Cajones Monederos</p>
             <p className="text-lg font-black text-[#141D3B] tabular-nums">{Number(pdvStats.pdvs_con_cajon ?? 0)} Tiendas</p>
           </div>
-        </div>
+        </button>
 
-        <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/pdv?filter=anydesk')}
+          className="text-left p-4 rounded-2xl bg-[#FFFFFF] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+        >
           <div className="p-2.5 rounded-xl bg-[#EEF2F8] border border-[#CBD5E1] text-[#1E2956]" aria-hidden="true">
             <Cpu className="w-5 h-5" />
           </div>
@@ -227,7 +251,7 @@ export const Dashboard: React.FC = () => {
             <p className="text-xs text-[#334155] font-medium truncate">AnyDesk Remoto</p>
             <p className="text-lg font-black text-[#141D3B] tabular-nums">{Number(pdvStats.pdvs_con_anydesk ?? 0)} Tiendas</p>
           </div>
-        </div>
+        </button>
       </section>
 
       {/* Charts Section */}
@@ -439,30 +463,46 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1]">
+          <button
+            type="button"
+            onClick={() => navigate('/mesa-ayuda?tab=ACTIVOS')}
+            className="text-left p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+          >
             <p className="text-[11px] font-bold uppercase text-[#334155]">Tickets Abiertos</p>
             <p className="text-xl font-black text-[#141D3B] mt-1 tabular-nums">
               {ticketKpis?.resumen?.abiertos_total ?? 0}
             </p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1]">
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/mesa-ayuda?tab=SIN_ASIGNAR')}
+            className="text-left p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+          >
             <p className="text-[11px] font-bold uppercase text-[#334155]">Sin Asignar</p>
             <p className="text-xl font-black text-[#A16207] mt-1 tabular-nums">
               {ticketKpis?.resumen?.sin_asignar ?? 0}
             </p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1]">
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/mesa-ayuda?tab=ACTIVOS&prioridad=CRITICA')}
+            className="text-left p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+          >
             <p className="text-[11px] font-bold uppercase text-[#334155]">Críticos Abiertos</p>
             <p className="text-xl font-black text-[#B91C1C] mt-1 tabular-nums">
               {ticketKpis?.resumen?.criticos_abiertos ?? 0}
             </p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1]">
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/mesa-ayuda')}
+            className="text-left p-3.5 rounded-xl bg-[#F4F6FB] border border-[#CBD5E1] hover:border-[#1E2956] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2956]"
+          >
             <p className="text-[11px] font-bold uppercase text-[#334155]">1ª Respuesta Prom.</p>
             <p className="text-xl font-black text-[#047857] mt-1 tabular-nums">
               {formatMinutos(ticketKpis?.resumen?.promedio_primera_respuesta_min)}
             </p>
-          </div>
+          </button>
         </div>
 
         <div className="overflow-x-auto border border-[#CBD5E1] rounded-xl">

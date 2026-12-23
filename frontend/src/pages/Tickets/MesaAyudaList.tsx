@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
@@ -29,18 +29,47 @@ type QuickTab = 'ALL' | 'SIN_ASIGNAR' | 'MIS_TICKETS' | 'ACTIVOS' | 'CERRADOS_RE
 
 export const MesaAyudaList: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const canManage = user?.rol === 'ADMIN' || user?.rol === 'TECNICO';
 
-  const [quickTab, setQuickTab] = useState<QuickTab>('ALL');
+  const tabParam = searchParams.get('tab');
+  const prioridadParam = searchParams.get('prioridad') || '';
+
+  const [quickTab, setQuickTab] = useState<QuickTab>(
+    tabParam === 'SIN_ASIGNAR' ||
+      tabParam === 'MIS_TICKETS' ||
+      tabParam === 'ACTIVOS' ||
+      tabParam === 'CERRADOS_RESUELTOS'
+      ? tabParam
+      : 'ALL',
+  );
   const [search, setSearch] = useState('');
   const [estado, setEstado] = useState('');
-  const [prioridad, setPrioridad] = useState('');
+  const [prioridad, setPrioridad] = useState(prioridadParam);
   const [categoria, setCategoria] = useState('');
   const [area, setArea] = useState('');
   const [tecnicoId, setTecnicoId] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(Boolean(prioridadParam));
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (
+      t === 'ALL' ||
+      t === 'SIN_ASIGNAR' ||
+      t === 'MIS_TICKETS' ||
+      t === 'ACTIVOS' ||
+      t === 'CERRADOS_RESUELTOS'
+    ) {
+      setQuickTab(t);
+    }
+    const p = searchParams.get('prioridad');
+    if (p !== null) {
+      setPrioridad(p);
+      if (p) setShowFilters(true);
+    }
+  }, [searchParams]);
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -389,9 +418,17 @@ export const MesaAyudaList: React.FC = () => {
 
                   <div className="flex items-center gap-2.5 shrink-0">
                     {sla.vencido && (
-                      <span className="text-xs font-bold text-[#B91C1C]">
-                        SLA vencido
-                      </span>
+                      <div
+                        className="text-right"
+                        title={`Creado: ${sla.creadoFormatted} • Respuesta esperada (${sla.horasSla}h): ${sla.respuestaEsperadaFormatted}`}
+                      >
+                        <span className="block text-xs font-bold text-[#B91C1C]">
+                          SLA vencido
+                        </span>
+                        <span className="block text-[10px] text-[#52607A] tabular-nums">
+                          Esp: {sla.respuestaEsperadaFormatted}
+                        </span>
+                      </div>
                     )}
                     <EstadoTicketBadge estado={t.estado} />
                   </div>
@@ -496,16 +533,36 @@ export const MesaAyudaList: React.FC = () => {
                   </span>
                 </div>
                 {selectedSla && (
-                  <div className="flex justify-between gap-3">
-                    <span className="text-[#52607A]">SLA</span>
-                    <span
-                      className={`font-bold ${
-                        selectedSla.vencido ? 'text-[#B91C1C]' : 'text-[#047857]'
-                      }`}
-                    >
-                      {selectedSla.label}
-                    </span>
-                  </div>
+                  <>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#52607A]">Creación</span>
+                      <span className="text-right font-medium text-[#141D3B] tabular-nums">
+                        {selectedSla.creadoFormatted}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#52607A]">SLA</span>
+                      <span
+                        className={`font-bold ${
+                          selectedSla.vencido ? 'text-[#B91C1C]' : 'text-[#047857]'
+                        }`}
+                      >
+                        {selectedSla.label}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#52607A]">
+                        Respuesta esperada ({selectedSla.horasSla}h)
+                      </span>
+                      <span
+                        className={`text-right font-bold tabular-nums ${
+                          selectedSla.vencido ? 'text-[#B91C1C]' : 'text-[#141D3B]'
+                        }`}
+                      >
+                        {selectedSla.respuestaEsperadaFormatted}
+                      </span>
+                    </div>
+                  </>
                 )}
               </div>
 
